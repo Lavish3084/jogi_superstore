@@ -195,7 +195,7 @@ function Categories() {
                       ) : (
                         <button
                           onClick={() => dispatch({ type: 'ADD_ITEM', payload: product })}
-                          className="px-4 py-1 text-sm text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
+                          className="px-4 py-1 text-sm text-primary border border-primary rounded-lg hover:bg-green hover:text-green transition-colors"
                         >
                           ADD
                         </button>
