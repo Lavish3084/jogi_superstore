@@ -35,7 +35,7 @@ const Cart = () => {
   if (!state.isOpen) return null;
 
   const itemsTotal = state.items.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
-  const grandTotal = itemsTotal + platformFee + (showDonation ? 1 : 0) + tipAmount;
+  const grandTotal = itemsTotal + platformFee +  tipAmount;
   const isOrderValid = itemsTotal >= minimumOrderAmount;
 
   const handleAddAddress = () => {
