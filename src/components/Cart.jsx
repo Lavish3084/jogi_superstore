@@ -8,19 +8,8 @@ const Cart = () => {
   const { state, dispatch } = useCart();
   const navigate = useNavigate();
   
-  // Group all state declarations together at the top
-  const [addresses, setAddresses] = useState([
-    {
-      id: 1,
-      type: 'Home',
-      flatNo: '123',
-      society: 'Green Valley',
-      name: 'John Doe',
-      phone: '9876543210',
-      landmark: '',
-      area: ''
-    }
-  ]);
+  // Remove predefined address and start with empty array
+  const [addresses, setAddresses] = useState([]);
   
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [tipAmount, setTipAmount] = useState(0);
@@ -37,15 +26,17 @@ const Cart = () => {
     phone: ''
   });
 
-  const deliveryCharge = 30;
-  const convenienceCharge = 10;
+  // Replace delivery and convenience charges with platform fee
+  const platformFee = 8;
+  const minimumOrderAmount = 100;
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
   if (!state.isOpen) return null;
 
   const itemsTotal = state.items.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
-  const grandTotal = itemsTotal + deliveryCharge + convenienceCharge + tipAmount + (showDonation ? 1 : 0);
+  const grandTotal = itemsTotal + platformFee + (showDonation ? 1 : 0) + tipAmount;
+  const isOrderValid = itemsTotal >= minimumOrderAmount;
 
   const handleAddAddress = () => {
     const address = {
@@ -68,6 +59,10 @@ const Cart = () => {
 
   const handlePlaceOrder = async () => {
     if (!selectedAddress) return;
+    if (!isOrderValid) {
+      alert(`Minimum order amount is ₹${minimumOrderAmount}`);
+      return;
+    }
 
     try {
       setIsPlacingOrder(true);
@@ -101,8 +96,8 @@ const Cart = () => {
         })),
         orderTotal: {
           itemsTotal: itemsTotal,
-          deliveryCharge: deliveryCharge,
-          convenienceFee: convenienceCharge,
+          deliveryCharge: 0,
+          convenienceFee: 0,
           tip: tipAmount,
           donation: showDonation ? 1 : 0,
           total: grandTotal
@@ -152,7 +147,7 @@ const Cart = () => {
         });
 
         // Show success message
-        alert('Order placed successfully!');
+       
 
       } catch (apiError) {
         console.error('API call failed:', apiError);
@@ -356,39 +351,43 @@ const Cart = () => {
               <span>Item Total</span>
               <span>₹{itemsTotal}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="flex items-center gap-1">
-                Delivery Fee
-                <Info size={14} className="text-gray-400" />
-              </span>
-              <span>₹{deliveryCharge}</span>
-            </div>
             <div className="flex justify-between text-sm border-b pb-3">
               <span className="flex items-center gap-1">
                 Platform Fee
                 <Info size={14} className="text-gray-400" />
               </span>
-              <span>₹{convenienceCharge}</span>
+              <span>₹{platformFee}</span>
             </div>
             <div className="flex justify-between font-semibold">
               <span>To Pay</span>
               <span>₹{grandTotal}</span>
             </div>
+            {!isOrderValid && (
+              <div className="text-red-500 text-sm">
+                * Minimum order amount is ₹{minimumOrderAmount}
+              </div>
+            )}
           </div>
         </div>
 
         {/* Bottom Bar */}
         <div className="sticky bottom-0 bg-white border-t p-4">
           <button
-            disabled={!selectedAddress}
+            disabled={!selectedAddress || !isOrderValid}
             onClick={handlePlaceOrder}
             className={`w-full py-4 rounded-lg flex items-center justify-between px-6 ${
-              selectedAddress ? 'bg-green-600 text-white' : 'bg-gray-300 text-gray-500'
+              selectedAddress && isOrderValid 
+                ? 'bg-green-600 text-white' 
+                : 'bg-gray-300 text-gray-500'
             }`}
           >
             <span className="font-semibold">₹{grandTotal}</span>
             <span className="flex items-center gap-2">
-              {selectedAddress ? 'Place Order' : 'Select Address'}
+              {!selectedAddress 
+                ? 'Select Address' 
+                : !isOrderValid 
+                  ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
+                  : 'Place Order'}
               <span className="text-2xl">›</span>
             </span>
           </button>

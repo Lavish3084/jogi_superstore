@@ -62,8 +62,8 @@ const CategoryProducts = () => {
                   className="w-full aspect-square object-contain mb-2"
                 />
                 <span className="absolute top-2 left-2 bg-gray-100 text-xs px-2 py-1 rounded flex items-center gap-1">
-                  <Clock size={12} />
-                  11 MINS
+                 
+                  
                 </span>
                 {product.discount && (
                   <span className="absolute top-2 right-2 bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded">

@@ -160,8 +160,8 @@ function Categories() {
                       className="w-full aspect-square object-contain mb-2"
                     />
                     <span className="absolute top-2 left-2 bg-gray-100 text-xs px-2 py-1 rounded flex items-center gap-1">
-                      <Clock size={12} />
-                      11 MINS
+                     
+                    
                     </span>
                     {product.discount && (
                       <span className="absolute top-2 right-2 bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded">
@@ -195,7 +195,7 @@ function Categories() {
                       ) : (
                         <button
                           onClick={() => dispatch({ type: 'ADD_ITEM', payload: product })}
-                          className="px-4 py-1 text-sm text-primary border border-primary rounded-lg hover:bg-green hover:text-green transition-colors"
+                          className="px-4 py-1 text-sm text-primary border border-primary rounded-lg hover:bg-primary hover:text-white transition-colors"
                         >
                           ADD
                         </button>
