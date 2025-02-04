@@ -1,235 +1,108 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Phone, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
+import { initializeApp } from "firebase/app";
+import { FcGoogle } from "react-icons/fc"; // Google Icon
+import { motion } from "framer-motion"; // Animations
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAc3JiA3UIS2uPEFjEVy5TR7H57NsCSpek",
+  authDomain: "jogisuperstore.firebaseapp.com",
+  projectId: "jogisuperstore",
+  storageBucket: "jogisuperstore.firebasestorage.app",
+  messagingSenderId: "138604450315",
+  appId: "1:138604450315:web:2f9f67c79563520f066d0e",
+  measurementId: "G-Z88FP52ZD4"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const provider = new GoogleAuthProvider();
 
 const Login = () => {
   const navigate = useNavigate();
-  const [phoneNumber, setPhoneNumber] = useState('');
-  const [otp, setOtp] = useState('');
-  const [showOtpInput, setShowOtpInput] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
 
+  // Check if the user is already logged in
   useEffect(() => {
-    // Load the Google API client
-    const loadGoogleScript = () => {
-      const script = document.createElement('script');
-      script.src = 'https://accounts.google.com/gsi/client';
-      script.async = true;
-      script.defer = true;
-      document.head.appendChild(script);
+    const token = localStorage.getItem("token");
+    if (token) {
+      navigate("/"); // Redirect to home if logged in
+    }
+  }, [navigate]);
 
-      script.onload = () => {
-        // Initialize Google OAuth
-        window.google.accounts.id.initialize({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID,
-          callback: handleGoogleResponse
-        });
-      };
-    };
-
-    loadGoogleScript();
-  }, []);
-
-  const handleGoogleResponse = async (response) => {
+  const handleGoogleSignIn = async () => {
     try {
-      setLoading(true);
-      setError('');
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      console.log("User Info:", user);
 
-      const res = await fetch('https://products.jogisuperstore.com/api/auth/google', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          credential: response.credential
-        })
-      });
+      // Store authentication token
+      localStorage.setItem("token", user.accessToken);
+      localStorage.setItem("user", JSON.stringify(user));
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message);
+      // After successful login, manually update authentication state
+      window.dispatchEvent(new Event('storage')); // Manually trigger a storage event
 
-      localStorage.setItem('token', data.token);
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Failed to sign in with Google');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleSignIn = () => {
-    if (window.google?.accounts?.id) {
-      window.google.accounts.id.prompt();
-    }
-  };
-
-  const handleSendOtp = async (e) => {
-    e.preventDefault();
-    if (!phoneNumber || phoneNumber.length !== 10) {
-      setError('Please enter a valid 10-digit phone number');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('https://products.jogisuperstore.com/api/auth/send-otp', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ phoneNumber: `+91${phoneNumber}` }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-
-      setShowOtpInput(true);
-      alert('OTP sent successfully!');
-    } catch (err) {
-      setError(err.message || 'Failed to send OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleVerifyOtp = async (e) => {
-    e.preventDefault();
-    if (!otp || otp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch('https://products.jogisuperstore.com/api/auth/verify-otp', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          phoneNumber: `+91${phoneNumber}`,
-          otp
-        }),
-      });
-
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.message);
-
-      localStorage.setItem('token', data.token);
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Failed to verify OTP');
-    } finally {
-      setLoading(false);
+      // Redirect to home page
+      navigate("/");
+    } catch (error) {
+      console.error("Google Sign-In Error:", error);
+      setError(error.message || "Failed to sign in with Google");
     }
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 to-white flex items-center justify-center p-4">
-      <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg">
-        {/* Logo and Header */}
-        <div className="text-center">
-          <img 
-            src="/logo.png" 
-            alt="Logo" 
-            className="mx-auto h-16 w-auto mb-4"
-          />
-          <h2 className="text-2xl font-bold text-gray-900">Welcome to Jogi Super Store</h2>
-          <p className="mt-2 text-gray-600">Sign in to continue shopping</p>
-        </div>
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-100 to-white">
+      <motion.div 
+        initial={{ opacity: 0, y: -30 }} 
+        animate={{ opacity: 1, y: 0 }} 
+        transition={{ duration: 0.5 }}
+        className="w-full max-w-md p-8 bg-white rounded-2xl shadow-lg flex flex-col items-center"
+      >
+        {/* Logo */}
+        <motion.img 
+          src="/logo.png" 
+          alt="Logo" 
+          className="w-20 h-20 mb-4"
+          initial={{ scale: 0.8 }} 
+          animate={{ scale: 1 }} 
+          transition={{ duration: 0.5 }}
+        />
+
+        {/* Heading */}
+        <h2 className="text-2xl font-bold text-gray-800">Welcome to Jogi Super Store</h2>
+        <p className="text-gray-500 text-sm mt-1">Sign in to continue</p>
 
         {/* Error Message */}
         {error && (
-          <div className="bg-red-50 text-red-500 p-3 rounded-lg text-sm text-center">
+          <motion.div 
+            className="bg-red-100 text-red-600 px-4 py-2 mt-3 rounded-md text-sm"
+            initial={{ opacity: 0 }} 
+            animate={{ opacity: 1 }}
+          >
             {error}
-          </div>
+          </motion.div>
         )}
 
-        {/* Phone Login Form */}
-        <form onSubmit={showOtpInput ? handleVerifyOtp : handleSendOtp} className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Phone Number
-            </label>
-            <div className="relative">
-              <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500">
-                +91
-              </span>
-              <input
-                type="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                className="block w-full pl-12 pr-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                placeholder="Enter your phone number"
-                disabled={showOtpInput}
-                required
-              />
-            </div>
-          </div>
-
-          {showOtpInput && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Enter OTP
-              </label>
-              <input
-                type="text"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="block w-full px-3 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                placeholder="Enter 6-digit OTP"
-                required
-              />
-            </div>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-green-600 text-white py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="animate-spin" size={20} />
-                <span>{showOtpInput ? 'Verifying OTP...' : 'Sending OTP...'}</span>
-              </>
-            ) : (
-              <span>{showOtpInput ? 'Verify OTP' : 'Send OTP'}</span>
-            )}
-          </button>
-        </form>
-
-        {/* Divider */}
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-gray-300"></div>
-          </div>
-          <div className="relative flex justify-center text-sm">
-            <span className="px-2 bg-white text-gray-500">Or continue with</span>
-          </div>
-        </div>
-
         {/* Google Sign In Button */}
-        <button
+        <motion.button
           onClick={handleGoogleSignIn}
-          disabled={loading}
-          className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+          className="mt-6 flex items-center justify-center gap-3 px-5 py-3 bg-white border border-gray-300 shadow-md rounded-lg text-gray-700 text-sm font-medium transition-all hover:bg-gray-50 active:scale-95"
+          whileHover={{ scale: 1.05 }}
         >
-          <img 
-            src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" 
-            alt="Google" 
-            className="w-5 h-5" 
-          />
-          <span className="text-gray-700">Sign in with Google</span>
-        </button>
-      </div>
+          <FcGoogle size={22} />
+          Sign in with Google
+        </motion.button>
+
+        {/* Footer */}
+        <p className="mt-6 text-gray-400 text-xs">
+          By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> and <a href="#" className="underline">Privacy Policy</a>.
+        </p>
+      </motion.div>
     </div>
   );
 };
 
-export default Login; 
+export default Login;
