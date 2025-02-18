@@ -1,158 +1,124 @@
-import React from 'react';
-import { useLocation, Link } from 'react-router-dom';
-import { CheckCircle2, Package, MapPin, Clock, ArrowLeft, Calendar, Phone, IndianRupee } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Check, MapPin, Package, Clock } from 'lucide-react';
+import confetti from 'canvas-confetti';
 
 const OrderConfirmation = () => {
   const { state } = useLocation();
+  const navigate = useNavigate();
   
+  useEffect(() => {
+    confetti({
+      particleCount: 100,
+      spread: 70,
+      origin: { y: 0.6 }
+    });
+  }, []);
+
   if (!state) {
-    return (
-      <div className="min-h-screen bg-secondary-light flex items-center justify-center p-4">
-        <div className="text-center">
-          <p className="text-lg text-primary-dark">No order details found</p>
-          <Link to="/" className="text-primary hover:text-primary-dark mt-4 inline-flex items-center gap-2">
-            <ArrowLeft size={20} />
-            Return to Home
-          </Link>
-        </div>
-      </div>
-    );
+    navigate('/');
+    return null;
   }
 
   const { orderId, address, items, totalAmount, orderDate } = state;
-  const formattedDate = new Date(orderDate).toLocaleString('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  });
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-green-50 to-secondary-light p-4 md:p-8">
-      <div className="max-w-2xl mx-auto">
-        {/* Success Animation and Header */}
-        <div className="text-center mb-8 animate-fadeIn">
-          <div className="inline-flex items-center justify-center w-20 h-20 bg-green-100 rounded-full mb-4 animate-scaleIn">
-            <CheckCircle2 className="w-12 h-12 text-green-600" />
+    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-white py-8 px-4">
+      <div className="max-w-2xl mx-auto space-y-6">
+        {/* Success Message */}
+        <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
+            <Check className="w-10 h-10 text-primary animate-bounce" />
           </div>
-          <h1 className="text-3xl font-bold text-primary-dark mb-2">
-            Order Placed Successfully!
-          </h1>
-          <p className="text-primary-light text-lg">
-            Thank you for shopping with us
+          <h1 className="text-2xl font-bold text-gray-800 mb-2">Order Confirmed!</h1>
+          <p className="text-gray-600">Order ID: #{orderId.slice(-8)}</p>
+          <p className="text-sm text-gray-500 mt-1">
+            {new Date(orderDate).toLocaleDateString('en-US', {
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
           </p>
         </div>
 
-        {/* Order Summary Card */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-6 animate-slideUp">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            <div className="text-center p-3 bg-secondary-light rounded-lg">
-              <Calendar className="w-6 h-6 text-primary mx-auto mb-2" />
-              <p className="text-xs text-primary-light">Order Date</p>
-              <p className="text-sm font-medium text-primary-dark">{formattedDate}</p>
-            </div>
-            <div className="text-center p-3 bg-secondary-light rounded-lg">
-              <Package className="w-6 h-6 text-primary mx-auto mb-2" />
-              <p className="text-xs text-primary-light">Order ID</p>
-              <p className="text-sm font-medium text-primary-dark">{orderId.slice(-6).toUpperCase()}</p>
-            </div>
-            <div className="text-center p-3 bg-secondary-light rounded-lg">
-              <Phone className="w-6 h-6 text-primary mx-auto mb-2" />
-              <p className="text-xs text-primary-light">Contact</p>
-              <p className="text-sm font-medium text-primary-dark">{address.phone}</p>
-            </div>
-            <div className="text-center p-3 bg-secondary-light rounded-lg">
-              <IndianRupee className="w-6 h-6 text-primary mx-auto mb-2" />
-              <p className="text-xs text-primary-light">Total Amount</p>
-              <p className="text-sm font-medium text-primary-dark">₹{totalAmount}</p>
+        {/* Order Summary */}
+        <div className="bg-white rounded-2xl p-6 shadow-lg space-y-4">
+          <div className="flex items-start gap-3">
+            <MapPin className="w-5 h-5 text-primary mt-1" />
+            <div>
+              <h3 className="font-medium text-gray-800">Delivery Address</h3>
+              <p className="text-sm text-gray-600 mt-1">
+                {address.name}<br />
+                {address.flatNo}, {address.society}
+                {address.landmark && `, ${address.landmark}`}<br />
+                {address.area}
+              </p>
             </div>
           </div>
-        </div>
 
-        {/* Delivery Address */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-6 animate-slideUp delay-100">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <MapPin className="w-6 h-6 text-primary" />
+          <div className="flex items-start gap-3">
+            <Clock className="w-5 h-5 text-primary mt-1" />
+            <div>
+              <h3 className="font-medium text-gray-800">Expected Delivery</h3>
+              <p className="text-sm text-gray-600 mt-1">
+                {new Date(new Date().getTime() + 30 * 60000).toLocaleTimeString('en-US', {
+                  hour: 'numeric',
+                  minute: 'numeric',
+                  hour12: true
+                })}
+              </p>
             </div>
-            <h2 className="text-xl font-semibold text-primary-dark">Delivery Address</h2>
           </div>
-          <div className="ml-11">
-            <p className="font-medium text-primary-dark text-lg">{address.name}</p>
-            <p className="text-primary-light mt-1">
-              {address.flatNo}, {address.society}
-              {address.landmark && `, ${address.landmark}`}
-              <br />
-              {address.area}
-            </p>
-          </div>
-        </div>
 
-        {/* Order Items */}
-        <div className="bg-white rounded-xl shadow-lg p-6 mb-8 animate-slideUp delay-200">
-          <div className="flex items-center gap-3 mb-6">
-            <div className="p-2 bg-primary/10 rounded-lg">
-              <Package className="w-6 h-6 text-primary" />
-            </div>
-            <h2 className="text-xl font-semibold text-primary-dark">Order Items</h2>
-          </div>
-          <div className="space-y-4">
-            {items.map(item => (
-              <div key={item.id} className="flex items-center gap-4 p-3 bg-secondary-light rounded-lg">
-                <img 
-                  src={item.image} 
-                  alt={item.name}
-                  className="w-20 h-20 object-cover rounded-lg"
-                />
-                <div className="flex-1">
-                  <h3 className="text-primary-dark font-medium">{item.name}</h3>
-                  <p className="text-sm text-primary-light">{item.weight}</p>
-                  <div className="flex justify-between items-center mt-2">
-                    <span className="text-sm bg-white px-2 py-1 rounded-full text-primary-dark">
-                      Qty: {item.quantity}
-                    </span>
-                    <span className="font-medium text-primary-dark">
-                      ₹{item.discountedPrice * item.quantity}
-                    </span>
+          <div className="border-t pt-4 mt-4">
+            <h3 className="font-medium text-gray-800 mb-3">Order Items ({items.length})</h3>
+            <div className="space-y-3">
+              {items.map((item) => (
+                <div key={item.id} className="flex items-center gap-3">
+                  <img 
+                    src={item.image} 
+                    alt={item.name}
+                    className="w-16 h-16 object-contain bg-gray-50 rounded-lg p-2"
+                  />
+                  <div className="flex-1">
+                    <h4 className="text-sm font-medium text-gray-800">{item.name}</h4>
+                    <p className="text-xs text-gray-500">{item.weight}</p>
+                    <div className="flex justify-between items-center mt-1">
+                      <p className="text-sm font-medium text-primary">₹{item.discountedPrice * item.quantity}</p>
+                      <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
+                    </div>
                   </div>
                 </div>
+              ))}
+            </div>
+
+            <div className="border-t mt-4 pt-4">
+              <div className="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Subtotal</span>
+                <span>₹{totalAmount - 9}</span>
               </div>
-            ))}
+              <div className="flex justify-between text-sm text-gray-600 mb-2">
+                <span>Platform Fee</span>
+                <span>₹9</span>
+              </div>
+              <div className="flex justify-between font-medium text-gray-800 text-base pt-2 border-t mt-2">
+                <span>Total Paid</span>
+                <span>₹{totalAmount}</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* Continue Shopping Button */}
-        <div className="text-center mt-8">
-          <Link 
-            to="/"
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
-          >
-            <ArrowLeft size={20} />
-            Continue Shopping
-          </Link>
-        </div>
+        {/* Action Button */}
+        <button
+          onClick={() => navigate('/')}
+          className="w-full bg-primary text-black py-3 rounded-xl hover:bg-primary-dark transition-colors text-base font-medium shadow-lg shadow-primary/20"
+        >
+          Continue Shopping
+        </button>
       </div>
     </div>
   );
 };
-
-// Add these animations to your tailwind.config.js
-// animation: {
-//   fadeIn: 'fadeIn 0.5s ease-out',
-//   scaleIn: 'scaleIn 0.5s ease-out',
-//   slideUp: 'slideUp 0.5s ease-out'
-// },
-// keyframes: {
-//   fadeIn: {
-//     '0%': { opacity: '0' },
-//     '100%': { opacity: '1' }
-//   },
-//   scaleIn: {
-//     '0%': { transform: 'scale(0)' },
-//     '100%': { transform: 'scale(1)' }
-//   },
-//   slideUp: {
-//     '0%': { transform: 'translateY(20px)', opacity: '0' },
-//     '100%': { transform: 'translateY(0)', opacity: '1' }
-//   }
-// }
 
 export default OrderConfirmation;

@@ -10,6 +10,9 @@ import { CartProvider } from './context/CartContext';
 import Categories from './components/Categories';
 import CategoryProducts from './components/CategoryProducts';
 import Login from './components/Login'; // Import Login Component
+import Profile from './components/Profile';
+import Orders from './components/Orders';
+import Settings from './components/Settings';
 
 const App = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -51,6 +54,9 @@ const App = () => {
                   <Route path="/products" element={<Products />} />
                   <Route path="/products/:id" element={<ProductDetails />} />
                   <Route path="/order-confirmation" element={<OrderConfirmation />} />
+                  <Route path="/profile" element={<Profile />} />
+                  <Route path="/orders" element={<Orders />} />
+                  <Route path="/settings" element={<Settings />} />
                 </>
               )}
             </Routes>

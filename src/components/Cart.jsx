@@ -27,7 +27,7 @@ const Cart = () => {
   });
 
   // Replace delivery and convenience charges with platform fee
-  const platformFee = 8;
+  const platformFee = 9;
   const minimumOrderAmount = 100;
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);

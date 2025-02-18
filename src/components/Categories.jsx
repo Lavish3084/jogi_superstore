@@ -2,12 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, Clock } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { motion } from 'framer-motion';
 
 const categoryMap = [
   { id: 12, name: 'Paan Corner', image: 'pan.avif' },
   { id: 10, name: 'Dairy, Bread & Eggs', image: 'bread.avif' },
   { id: 11, name: 'Snacks & Munchies', image: 'munchies.avif' },
-  { id: 1, name: 'Cold Drinks & Juices', image: 'colddrinks.avif' },
+  { id: 6, name: 'Cold Drinks & Juices', image: 'colddrinks.avif' },
   { id: 17, name: 'Breakfast & Instant Food', image: 'breakfast.avif' },
   { id: 22, name: 'Sweet Tooth', image: 'sweettooth.avif' },
   { id: 4, name: 'Bakery & Biscuits', image: 'bakery.avif' },
@@ -28,12 +29,25 @@ const productSections = [
 const banners = [
   {
     id: 1,
-    image: 'banner.webp',
-    title: '',
-    description: '',
-    buttonText: ''
+    image: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?q=80&w=1200',
+    title: 'Fresh Groceries Daily',
+    description: 'Quality products at your doorstep',
+    buttonText: 'Shop Now'
   },
-  // Add more banner objects here
+  {
+    id: 2,
+    image: 'https://images.unsplash.com/photo-1608686207856-001b95cf60ca?q=80&w=1200',
+    title: 'Daily Essentials',
+    description: 'Get up to 25% off on household items',
+    buttonText: 'View Offers'
+  },
+  {
+    id: 3,
+    image: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?q=80&w=1200',
+    title: 'Snacks & Beverages',
+    description: 'Your favorite brands, delivered fast',
+    buttonText: 'Explore'
+  }
 ];
 
 function Categories() {
@@ -92,22 +106,60 @@ function Categories() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-4 bg-secondary-light">
-      {/* Banner Carousel */}
+      {/* Enhanced Banner Carousel */}
       <div className="mb-8">
-        <div className="relative rounded-lg overflow-hidden bg-secondary">
-          <img 
-            src={banners[currentBanner].image}
-            alt={banners[currentBanner].title}
-            className="w-full h-48 object-cover transition-opacity duration-500"
-          />
-          <div className="absolute inset-0 bg-primary bg-opacity-40 flex items-center p-6">
-            <div className="text-white">
-              <h2 className="text-2xl font-bold mb-2">{banners[currentBanner].title}</h2>
-              <p className="mb-4">{banners[currentBanner].description}</p>
-              <button className="bg-white text-black px-4 py-2 rounded-lg">
-                {banners[currentBanner].buttonText}
-              </button>
+        <div className="relative rounded-2xl overflow-hidden bg-secondary shadow-lg">
+          <div className="relative h-[300px] md:h-[400px]">
+            <img 
+              src={banners[currentBanner].image}
+              alt={banners[currentBanner].title}
+              className="w-full h-full object-cover transition-opacity duration-500"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex items-center">
+              <div className="text-white p-8 md:p-12 max-w-[600px]">
+                <motion.h2 
+                  key={banners[currentBanner].title}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5 }}
+                  className="text-3xl md:text-4xl font-bold mb-4"
+                >
+                  {banners[currentBanner].title}
+                </motion.h2>
+                <motion.p 
+                  key={banners[currentBanner].description}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.1 }}
+                  className="text-lg md:text-xl mb-6"
+                >
+                  {banners[currentBanner].description}
+                </motion.p>
+                <motion.button 
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.2 }}
+                  className="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg text-lg transition-colors duration-300"
+                >
+                  {banners[currentBanner].buttonText}
+                </motion.button>
+              </div>
             </div>
+          </div>
+          {/* Banner Navigation Dots */}
+          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
+            {banners.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentBanner(index)}
+                className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                  currentBanner === index 
+                    ? 'bg-white w-6' 
+                    : 'bg-white/50 hover:bg-white/75'
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
           </div>
         </div>
       </div>

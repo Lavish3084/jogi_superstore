@@ -54,52 +54,78 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-green-100 to-white">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/10 to-white px-4">
       <motion.div 
-        initial={{ opacity: 0, y: -30 }} 
+        initial={{ opacity: 0, y: -20 }} 
         animate={{ opacity: 1, y: 0 }} 
-        transition={{ duration: 0.5 }}
-        className="w-full max-w-md p-8 bg-white rounded-2xl shadow-lg flex flex-col items-center"
+        transition={{ duration: 0.6, ease: "easeOut" }}
+        className="w-full max-w-md p-8 bg-white rounded-3xl shadow-xl flex flex-col items-center relative overflow-hidden"
       >
-        {/* Logo */}
-        <motion.img 
-          src="/logo.png" 
-          alt="Logo" 
-          className="w-20 h-20 mb-4"
-          initial={{ scale: 0.8 }} 
-          animate={{ scale: 1 }} 
-          transition={{ duration: 0.5 }}
-        />
+        {/* Decorative Background Elements */}
+        <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-br from-primary/10 to-transparent" />
+        
+        {/* Logo with enhanced animation */}
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.7, delay: 0.2 }}
+          className="relative"
+        >
+          <img 
+            src="/logo.png" 
+            alt="Jogi Super Store Logo" 
+            className="w-24 h-24 mb-6 object-contain"
+          />
+        </motion.div>
 
-        {/* Heading */}
-        <h2 className="text-2xl font-bold text-gray-800">Welcome to Jogi Super Store</h2>
-        <p className="text-gray-500 text-sm mt-1">Sign in to continue</p>
+        {/* Enhanced Heading Section */}
+        <div className="text-center mb-8">
+          <h2 className="text-2xl md:text-3xl font-bold text-gray-800 mb-2">
+            Welcome Back
+          </h2>
+          <p className="text-gray-500 text-sm md:text-base">
+            Sign in to continue shopping with Jogi Super Store
+          </p>
+        </div>
 
-        {/* Error Message */}
+        {/* Error Message with improved styling */}
         {error && (
           <motion.div 
-            className="bg-red-100 text-red-600 px-4 py-2 mt-3 rounded-md text-sm"
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }}
+            className="w-full bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-sm mb-6 flex items-center"
+            initial={{ opacity: 0, y: -10 }} 
+            animate={{ opacity: 1, y: 0 }}
           >
+            <svg className="w-5 h-5 mr-2 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+            </svg>
             {error}
           </motion.div>
         )}
 
-        {/* Google Sign In Button */}
+        {/* Enhanced Google Sign In Button */}
         <motion.button
           onClick={handleGoogleSignIn}
-          className="mt-6 flex items-center justify-center gap-3 px-5 py-3 bg-white border border-gray-300 shadow-md rounded-lg text-gray-700 text-sm font-medium transition-all hover:bg-gray-50 active:scale-95"
-          whileHover={{ scale: 1.05 }}
+          className="w-full flex items-center justify-center gap-3 px-6 py-3.5 bg-white border-2 border-gray-200 rounded-xl text-gray-700 text-base font-medium transition-all hover:bg-gray-50 hover:border-primary/30 active:scale-[0.98] shadow-sm"
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.98 }}
         >
-          <FcGoogle size={22} />
-          Sign in with Google
+          <FcGoogle size={24} />
+          Continue with Google
         </motion.button>
 
-        {/* Footer */}
-        <p className="mt-6 text-gray-400 text-xs">
-          By continuing, you agree to our <a href="#" className="underline">Terms of Service</a> and <a href="#" className="underline">Privacy Policy</a>.
-        </p>
+        {/* Enhanced Footer */}
+        <div className="mt-8 text-center">
+          <p className="text-gray-500 text-sm">
+            By continuing, you agree to our{' '}
+            <a href="#" className="text-primary hover:text-primary-dark transition-colors">
+              Terms of Service
+            </a>
+            {' '}and{' '}
+            <a href="#" className="text-primary hover:text-primary-dark transition-colors">
+              Privacy Policy
+            </a>
+          </p>
+        </div>
       </motion.div>
     </div>
   );
