@@ -22,7 +22,7 @@ const categoryMap = [
 const productSections = [
   { id: 10, title: 'Dairy, Bread & Eggs', type: 'dairy' },
   { id: 11, title: 'Rolling paper & tobacco', type: 'tobacco' },
-  { id: 1, title: 'Cold Drinks & Juices', type: 'drinks' },
+  { id: 6, title: 'Cold Drinks & Juices', type: 'drinks' },
   // ... other sections
 ];
 

@@ -70,15 +70,15 @@ function Footer() {
             <ul className="space-y-4">
               <li className="flex items-center gap-3 text-gray-600">
                 <MapPin className="w-5 h-5 text-primary" />
-                123 Store Street, City, Country
+                EK ONKAR CITY, KHATAR, DIST. NAGPUR
               </li>
               <li className="flex items-center gap-3 text-gray-600">
                 <Phone className="w-5 h-5 text-primary" />
-                +1 234 567 890
+                 9646878282
               </li>
               <li className="flex items-center gap-3 text-gray-600">
                 <Mail className="w-5 h-5 text-primary" />
-                contact@yourstore.com
+                jogisuperstore@gmail.com
               </li>
             </ul>
           </div>
@@ -88,7 +88,7 @@ function Footer() {
         <div className="mt-12 pt-8 border-t border-gray-200">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-gray-600">
-              © {new Date().getFullYear()} Your Store. All rights reserved.
+              © {new Date().getFullYear()} Jogi Super Store. All rights reserved.
             </p>
             <div className="flex items-center gap-6">
               <img src="/payment-visa.svg" alt="Visa" className="h-8" />
