@@ -1,29 +1,56 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useLocation } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
 
 const CategoryProducts = () => {
   const { id } = useParams();
-  const location = useLocation();
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { state, dispatch } = useCart();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const auth = getAuth();
 
-  // Store current category route
+  // Check authentication status
   useEffect(() => {
-    sessionStorage.setItem('lastCategoryRoute', location.pathname);
-  }, [location]);
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        setIsAuthenticated(true);
+        sessionStorage.setItem('lastCategoryRoute', `/category/${id}`);
+      } else {
+        setIsAuthenticated(false);
+        sessionStorage.setItem('redirectAfterLogin', `/category/${id}`);
+        navigate('/login');
+      }
+    });
+
+    return () => unsubscribe();
+  }, [auth, navigate, id]);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
         setLoading(true);
-        const response = await fetch('https://products.jogisuperstore.com/api/products');
+        // Get the token
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) {
+          throw new Error('No authentication token available');
+        }
+
+        const response = await fetch('https://products.jogisuperstore.com/api/products', {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        });
+
         if (!response.ok) {
           throw new Error('Failed to fetch products');
         }
+
         const data = await response.json();
         const categoryProducts = data.filter(product => 
           product.subcategoryId.toString() === id.toString()
@@ -33,12 +60,10 @@ const CategoryProducts = () => {
           setError('No products found in this category');
         } else {
           setProducts(categoryProducts);
-          // Store category products in sessionStorage
           sessionStorage.setItem(`category-${id}`, JSON.stringify(categoryProducts));
         }
       } catch (error) {
         console.error('Error fetching products:', error);
-        // Try to get products from sessionStorage if fetch fails
         const cachedProducts = sessionStorage.getItem(`category-${id}`);
         if (cachedProducts) {
           setProducts(JSON.parse(cachedProducts));
@@ -50,8 +75,18 @@ const CategoryProducts = () => {
       }
     };
 
-    fetchProducts();
-  }, [id]);
+    if (isAuthenticated) {
+      fetchProducts();
+    }
+  }, [id, isAuthenticated, auth]);
+
+  if (!isAuthenticated) {
+    return (
+      <div className="fixed inset-0 flex justify-center items-center bg-white">
+        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   if (loading) {
     return (
@@ -76,12 +111,9 @@ const CategoryProducts = () => {
         <div className="flex flex-col items-center justify-center p-8 text-center">
           <AlertCircle className="w-16 h-16 text-primary mb-4" />
           <h3 className="text-lg font-medium text-gray-900 mb-2">{error}</h3>
-          <p className="text-gray-500 mb-4">Please try another category or return home</p>
+          <p className="text-gray-500 mb-4">Please try again or return home</p>
           <button
-            onClick={() => {
-              sessionStorage.removeItem('lastCategoryRoute');
-              navigate('/');
-            }}
+            onClick={() => navigate('/')}
             className="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark transition-colors"
           >
             Return Home
