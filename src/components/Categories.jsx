@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Search, Clock } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { motion } from 'framer-motion';
@@ -50,13 +50,30 @@ const banners = [
   }
 ];
 
-function Categories() {
+const Categories = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [currentBanner, setCurrentBanner] = useState(0);
+  const { state, dispatch } = useCart();
   const [products, setProducts] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredProducts, setFilteredProducts] = useState([]);
-  const { state, dispatch } = useCart();
-  const [currentBanner, setCurrentBanner] = useState(0);
+
+  // Store current route in sessionStorage
+  useEffect(() => {
+    if (location.pathname.includes('/category/')) {
+      sessionStorage.setItem('lastCategoryRoute', location.pathname);
+    }
+  }, [location]);
+
+  // Check for stored route on mount
+  useEffect(() => {
+    const lastRoute = sessionStorage.getItem('lastCategoryRoute');
+    if (lastRoute && lastRoute.includes('/category/')) {
+      navigate(lastRoute);
+    }
+  }, []);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -294,6 +311,6 @@ function Categories() {
       )}
     </div>
   );
-}
+};
 
 export default Categories;

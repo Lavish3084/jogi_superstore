@@ -1,19 +1,25 @@
 import React, { useEffect, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 
 const CategoryProducts = () => {
   const { id } = useParams();
+  const location = useLocation();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const { state, dispatch } = useCart();
-  const navigate = useNavigate();
+
+  // Store current category route
+  useEffect(() => {
+    sessionStorage.setItem('lastCategoryRoute', location.pathname);
+  }, [location]);
 
   useEffect(() => {
     const fetchProducts = async () => {
       try {
+        setLoading(true);
         const response = await fetch('https://products.jogisuperstore.com/api/products');
         if (!response.ok) {
           throw new Error('Failed to fetch products');
@@ -27,10 +33,18 @@ const CategoryProducts = () => {
           setError('No products found in this category');
         } else {
           setProducts(categoryProducts);
+          // Store category products in sessionStorage
+          sessionStorage.setItem(`category-${id}`, JSON.stringify(categoryProducts));
         }
       } catch (error) {
         console.error('Error fetching products:', error);
-        setError('Failed to load products. Please try again.');
+        // Try to get products from sessionStorage if fetch fails
+        const cachedProducts = sessionStorage.getItem(`category-${id}`);
+        if (cachedProducts) {
+          setProducts(JSON.parse(cachedProducts));
+        } else {
+          setError('Failed to load products. Please try again.');
+        }
       } finally {
         setLoading(false);
       }
@@ -64,7 +78,10 @@ const CategoryProducts = () => {
           <h3 className="text-lg font-medium text-gray-900 mb-2">{error}</h3>
           <p className="text-gray-500 mb-4">Please try another category or return home</p>
           <button
-            onClick={() => navigate('/')}
+            onClick={() => {
+              sessionStorage.removeItem('lastCategoryRoute');
+              navigate('/');
+            }}
             className="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark transition-colors"
           >
             Return Home
@@ -92,13 +109,17 @@ const CategoryProducts = () => {
       <div className="p-4">
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
           {products.map((product) => (
-            <div key={product.id} className="bg-white rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow">
+            <div key={product.id} className="bg-white rounded-lg p-3 shadow-sm">
               <div className="relative">
                 <img
                   src={product.image}
                   alt={product.name}
                   className="w-full aspect-square object-contain mb-2"
                 />
+                <span className="absolute top-2 left-2 bg-gray-100 text-xs px-2 py-1 rounded flex items-center gap-1">
+                 
+                  
+                </span>
                 {product.discount && (
                   <span className="absolute top-2 right-2 bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded">
                     {product.discount}
@@ -118,18 +139,18 @@ const CategoryProducts = () => {
                     )}
                   </div>
                   {state.items.find(item => item.id === product.id) ? (
-                    <div className="flex items-center border border-primary rounded-lg">
+                    <div className="flex items-center border rounded-lg">
                       <button 
-                        className="w-8 h-8 flex items-center justify-center text-primary hover:bg-primary/5"
+                        className="w-7 h-7 flex items-center justify-center text-green-600"
                         onClick={() => dispatch({ type: 'DECREASE_QUANTITY', payload: product.id })}
                       >
                         -
                       </button>
-                      <span className="w-8 h-8 flex items-center justify-center text-sm">
+                      <span className="w-7 h-7 flex items-center justify-center text-sm">
                         {state.items.find(item => item.id === product.id)?.quantity || 0}
                       </span>
                       <button 
-                        className="w-8 h-8 flex items-center justify-center text-primary hover:bg-primary/5"
+                        className="w-7 h-7 flex items-center justify-center text-green-600"
                         onClick={() => dispatch({ type: 'INCREASE_QUANTITY', payload: product })}
                       >
                         +
@@ -138,7 +159,7 @@ const CategoryProducts = () => {
                   ) : (
                     <button
                       onClick={() => dispatch({ type: 'ADD_ITEM', payload: product })}
-                      className="px-4 py-1.5 text-sm text-primary border border-primary/30 rounded-lg hover:bg-primary hover:text-white transition-all duration-200"
+                      className="px-3 py-1 text-xs text-green-600 border border-gray-300 rounded hover:border-green-600"
                     >
                       ADD
                     </button>
