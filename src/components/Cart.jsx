@@ -1,8 +1,17 @@
 // components/Cart.jsx
-import React, { useState } from 'react';
-import { X, Clock, Info, Plus, MapPin, Package } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Clock, Info, Plus, MapPin, Package, ChevronDown } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
+
+// Add predefined societies
+const AVAILABLE_SOCIETIES = [
+  'Sushant Golf City',
+  'Ansal API',
+  'Gomti Nagar',
+  'Indira Nagar',
+  'Aashiana'
+];
 
 const Cart = () => {
   const { state, dispatch } = useCart();
@@ -17,11 +26,8 @@ const Cart = () => {
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isAddingAddress, setIsAddingAddress] = useState(false);
   const [newAddress, setNewAddress] = useState({
-    type: 'Home',
     flatNo: '',
     society: '',
-    landmark: '',
-    area: '',
     name: '',
     phone: ''
   });
@@ -32,6 +38,18 @@ const Cart = () => {
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
 
+  // Load saved addresses when component mounts
+  useEffect(() => {
+    const savedAddresses = localStorage.getItem('userAddresses');
+    if (savedAddresses) {
+      const parsedAddresses = JSON.parse(savedAddresses);
+      setAddresses(parsedAddresses);
+      if (parsedAddresses.length > 0) {
+        setSelectedAddress(parsedAddresses[0]);
+      }
+    }
+  }, []);
+
   if (!state.isOpen) return null;
 
   const itemsTotal = state.items.reduce((sum, item) => sum + (item.discountedPrice * item.quantity), 0);
@@ -39,22 +57,39 @@ const Cart = () => {
   const isOrderValid = itemsTotal >= minimumOrderAmount;
 
   const handleAddAddress = () => {
+    if (!newAddress.flatNo || !newAddress.society || !newAddress.name || !newAddress.phone) {
+      return;
+    }
+
     const address = {
-      id: addresses.length + 1,
+      id: Date.now(),
       ...newAddress
     };
-    setAddresses([...addresses, address]);
+
+    const updatedAddresses = [...addresses, address];
+    
+    // Update state
+    setAddresses(updatedAddresses);
     setSelectedAddress(address);
-    setIsAddingAddress(false);
+    
+    // Save to localStorage
+    localStorage.setItem('userAddresses', JSON.stringify(updatedAddresses));
+    
+    // Reset form and close
     setNewAddress({
-      type: 'Home',
       flatNo: '',
       society: '',
-      landmark: '',
-      area: '',
       name: '',
       phone: ''
     });
+    setIsAddingAddress(false);
+  };
+
+  const handlePhoneChange = (e) => {
+    const value = e.target.value.replace(/\D/g, ''); // Only allow digits
+    if (value.length <= 10) { // Limit to 10 digits
+      setNewAddress({...newAddress, phone: value});
+    }
   };
 
   const handlePlaceOrder = async () => {
@@ -81,11 +116,10 @@ const Cart = () => {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
         deliveryAddress: {
-          type: selectedAddress.type,
+
           flatNo: selectedAddress.flatNo,
           society: selectedAddress.society,
-          landmark: selectedAddress.landmark || '',
-          area: selectedAddress.area
+          
         },
         orderItems: state.items.map(item => ({
           id: item.id,
@@ -113,7 +147,7 @@ const Cart = () => {
       console.log('Sending order data:', orderData);
 
       try {
-        const response = await fetch('https://products.jogisuperstore.com/api/orders', {
+        const response = await fetch('https://jss-product-aksm.vercel.app/api/orders', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -217,15 +251,23 @@ const Cart = () => {
           </div>
 
           {/* Address Section */}
-          <div className="bg-gray-50 rounded-lg p-4">
-            <h3 className="font-semibold mb-4">Delivery Address</h3>
+          <div className="bg-gradient-to-b from-gray-50 to-white rounded-xl shadow-sm border border-gray-100">
+            <div className="p-4 border-b bg-white rounded-t-xl">
+              <h3 className="font-medium flex items-center gap-2 text-gray-800">
+                <MapPin className="w-5 h-5 text-primary" />
+                Select Delivery Address
+              </h3>
+            </div>
+            
             {!isAddingAddress ? (
-              <div className="space-y-3">
+              <div className="p-4 space-y-3">
                 {addresses.map((address) => (
                   <div 
                     key={address.id} 
-                    className={`border rounded-lg p-3 cursor-pointer ${
-                      selectedAddress?.id === address.id ? 'border-green-600' : 'border-gray-200'
+                    className={`bg-white border rounded-xl p-4 cursor-pointer transition-all hover:shadow-md ${
+                      selectedAddress?.id === address.id 
+                        ? 'border-primary shadow ring-1 ring-primary/10' 
+                        : 'border-gray-200 hover:border-gray-300'
                     }`}
                     onClick={() => setSelectedAddress(address)}
                   >
@@ -234,111 +276,106 @@ const Cart = () => {
                         type="radio"
                         checked={selectedAddress?.id === address.id}
                         onChange={() => setSelectedAddress(address)}
-                        className="mt-1"
+                        className="mt-1 h-4 w-4 text-primary"
                       />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-medium">{address.type}</span>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between">
+                          <p className="font-medium text-gray-900">{address.name}</p>
                           {selectedAddress?.id === address.id && (
-                            <span className="text-xs text-green-600">SELECTED</span>
+                            <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full font-medium">
+                              SELECTED
+                            </span>
                           )}
                         </div>
                         <p className="text-sm text-gray-600 mt-1">
                           {address.flatNo}, {address.society}
-                          {address.landmark && `, ${address.landmark}`}
                         </p>
-                        <p className="text-sm text-gray-600">{address.area}</p>
+                        <p className="text-sm text-gray-500 mt-1">
+                          {address.phone.replace(/(\d{3})(\d{3})(\d{4})/, '$1-$2-$3')}
+                        </p>
                       </div>
                     </div>
                   </div>
                 ))}
+                
                 <button
                   onClick={() => setIsAddingAddress(true)}
-                  className="w-full flex items-center justify-center gap-2 py-3 text-green-600 border border-green-600 rounded-lg"
+                  className="w-full flex items-center justify-center gap-2 py-3 text-primary border-2 border-dashed border-primary/30 rounded-xl hover:bg-primary/5 transition-all hover:border-primary/50 group"
                 >
-                  <Plus size={20} />
-                  Add New Address
+                  <Plus size={20} className="group-hover:scale-110 transition-transform" />
+                  <span className="font-medium">Add New Address</span>
                 </button>
               </div>
             ) : (
-              <div className="space-y-4">
-                <div className="flex gap-4">
-                  {['Home', 'Office', 'Other'].map((type) => (
+              <div className="p-4">
+                <div className="bg-white rounded-xl border border-gray-200 p-4 space-y-4">
+                  <div className="space-y-4">
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Full Name"
+                        value={newAddress.name}
+                        onChange={(e) => setNewAddress({...newAddress, name: e.target.value})}
+                        className="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <input
+                        type="tel"
+                        placeholder="Phone Number"
+                        value={newAddress.phone}
+                        onChange={handlePhoneChange}
+                        maxLength={10}
+                        className="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      />
+                      <div className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-gray-400">
+                        {newAddress.phone.length}/10
+                      </div>
+                    </div>
+
+                    <div>
+                      <input
+                        type="text"
+                        placeholder="Flat/House No."
+                        value={newAddress.flatNo}
+                        onChange={(e) => setNewAddress({...newAddress, flatNo: e.target.value})}
+                        className="w-full border rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                      />
+                    </div>
+
+                    <div className="relative">
+                      <select
+                        value={newAddress.society}
+                        onChange={(e) => setNewAddress({...newAddress, society: e.target.value})}
+                        className="w-full border rounded-lg px-4 py-2.5 text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white transition-all"
+                      >
+                        <option value="">Select Society</option>
+                        {AVAILABLE_SOCIETIES.map((society) => (
+                          <option key={society} value={society}>
+                            {society}
+                          </option>
+                        ))}
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={18} />
+                    </div>
+                  </div>
+
+                  <div className="flex gap-3 pt-2">
                     <button
-                      key={type}
-                      onClick={() => setNewAddress({...newAddress, type})}
-                      className={`px-4 py-2 rounded-lg ${
-                        newAddress.type === type 
-                          ? 'bg-green-600 text-white' 
-                          : 'border border-gray-300'
-                      }`}
+                      onClick={() => setIsAddingAddress(false)}
+                      className="flex-1 py-2.5 border border-gray-200 rounded-lg hover:bg-gray-50 transition-all text-sm font-medium"
                     >
-                      {type}
+                      Cancel
                     </button>
-                  ))}
-                </div>
-
-                <input
-                  type="text"
-                  placeholder="Flat/House No."
-                  value={newAddress.flatNo}
-                  onChange={(e) => setNewAddress({...newAddress, flatNo: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Society/Street Name"
-                  value={newAddress.society}
-                  onChange={(e) => setNewAddress({...newAddress, society: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Landmark (Optional)"
-                  value={newAddress.landmark}
-                  onChange={(e) => setNewAddress({...newAddress, landmark: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Area"
-                  value={newAddress.area}
-                  onChange={(e) => setNewAddress({...newAddress, area: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <input
-                  type="text"
-                  placeholder="Name"
-                  value={newAddress.name}
-                  onChange={(e) => setNewAddress({...newAddress, name: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <input
-                  type="tel"
-                  placeholder="Phone Number"
-                  value={newAddress.phone}
-                  onChange={(e) => setNewAddress({...newAddress, phone: e.target.value})}
-                  className="w-full border rounded-lg px-3 py-2"
-                />
-
-                <div className="flex gap-3">
-                  <button
-                    onClick={() => setIsAddingAddress(false)}
-                    className="flex-1 py-3 border border-gray-300 rounded-lg"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleAddAddress}
-                    className="flex-1 bg-green-600 text-white py-3 rounded-lg"
-                  >
-                    Save Address
-                  </button>
+                    <button
+                      onClick={handleAddAddress}
+                      className="flex-1 bg-green-600 text-white py-2.5 rounded-lg hover:bg-primary-dark transition-all disabled:bg-gray-300 disabled:cursor-not-allowed text-sm font-medium shadow-sm disabled:shadow-none"
+                      disabled={!newAddress.flatNo || !newAddress.society || !newAddress.name || newAddress.phone.length !== 10}
+                    >
+                      Save Address
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
