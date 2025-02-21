@@ -14,6 +14,13 @@ const CategoryProducts = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const auth = getAuth();
 
+  // Handle back navigation
+  const handleBack = () => {
+    // Clear the stored category route
+    sessionStorage.removeItem('lastCategoryRoute');
+    navigate('/');
+  };
+
   // Check authentication status
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
@@ -101,9 +108,9 @@ const CategoryProducts = () => {
       <div className="min-h-screen bg-gray-50">
         <div className="sticky top-0 bg-white z-10 shadow-sm">
           <div className="flex items-center p-4">
-            <Link to="/" className="p-2">
+            <button onClick={handleBack} className="p-2">
               <ArrowLeft size={24} />
-            </Link>
+            </button>
             <h2 className="text-xl font-bold ml-4">Category</h2>
           </div>
         </div>
@@ -113,7 +120,7 @@ const CategoryProducts = () => {
           <h3 className="text-lg font-medium text-gray-900 mb-2">{error}</h3>
           <p className="text-gray-500 mb-4">Please try again or return home</p>
           <button
-            onClick={() => navigate('/')}
+            onClick={handleBack}
             className="px-6 py-2 bg-primary text-white rounded-xl hover:bg-primary-dark transition-colors"
           >
             Return Home
@@ -128,9 +135,9 @@ const CategoryProducts = () => {
       {/* Header */}
       <div className="sticky top-0 bg-white z-10 shadow-sm">
         <div className="flex items-center p-4">
-          <Link to="/" className="p-2">
+          <button onClick={handleBack} className="p-2">
             <ArrowLeft size={24} />
-          </Link>
+          </button>
           <h2 className="text-xl font-bold ml-4">
             {products[0]?.category_name || 'Products'}
           </h2>
