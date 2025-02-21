@@ -102,24 +102,32 @@ const Cart = () => {
     try {
       setIsPlacingOrder(true);
 
-      // Get user's location
-      const position = await new Promise((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 5000,
-          maximumAge: 0
+      // Try to get location but don't block order if it fails
+      let locationData = null;
+      try {
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 5000,
+            maximumAge: 0
+          });
         });
-      });
+        locationData = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        };
+      } catch (locationError) {
+        console.log('Location access denied or error:', locationError);
+        // Continue without location
+      }
 
-      // Format the order data to match the API structure
+      // Format the order data
       const orderData = {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
         deliveryAddress: {
-
           flatNo: selectedAddress.flatNo,
           society: selectedAddress.society,
-          
         },
         orderItems: state.items.map(item => ({
           id: item.id,
@@ -130,16 +138,11 @@ const Cart = () => {
         })),
         orderTotal: {
           itemsTotal: itemsTotal,
-          deliveryCharge: 0,
-          convenienceFee: 0,
+          platformFee: platformFee,
           tip: tipAmount,
-          donation: showDonation ? 1 : 0,
           total: grandTotal
         },
-        customerLocation: {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude
-        },
+        customerLocation: locationData, // This might be null
         orderStatus: "PENDING",
         orderDate: new Date().toISOString()
       };
@@ -180,29 +183,16 @@ const Cart = () => {
           }
         });
 
-        // Show success message
-       
-
       } catch (apiError) {
         console.error('API call failed:', apiError);
         throw new Error(apiError.message || 'Failed to communicate with server');
-      } finally {
-        setIsPlacingOrder(false);
       }
 
     } catch (error) {
       console.error('Error placing order:', error);
-      
-      let errorMessage = 'Failed to place order. ';
-      if (error.name === 'GeolocationPositionError') {
-        errorMessage += 'Please enable location services and try again.';
-      } else if (error.message) {
-        errorMessage += error.message;
-      } else {
-        errorMessage += 'Please try again later.';
-      }
-      
-      alert(errorMessage);
+      alert('Failed to place order. Please try again.');
+    } finally {
+      setIsPlacingOrder(false);
     }
   };
 
