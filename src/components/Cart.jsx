@@ -1,6 +1,6 @@
 // components/Cart.jsx
 import React, { useState, useEffect } from 'react';
-import { X, Clock, Info, Plus, MapPin, Package, ChevronDown } from 'lucide-react';
+import { X, Clock, Info, Plus, MapPin, Package, ChevronDown, Navigation } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -37,6 +37,9 @@ const Cart = () => {
   const minimumOrderAmount = 100;
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('pending');
 
   // Load saved addresses when component mounts
   useEffect(() => {
@@ -102,26 +105,16 @@ const Cart = () => {
     try {
       setIsPlacingOrder(true);
 
-      // Try to get location but don't block order if it fails
-      let locationData = null;
-      try {
-        const position = await new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 0
-          });
+      // Get user's location
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0
         });
-        locationData = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude
-        };
-      } catch (locationError) {
-        console.log('Location access denied or error:', locationError);
-        // Continue without location
-      }
+      });
 
-      // Format the order data
+      // Format the order data to match the API structure
       const orderData = {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
@@ -138,11 +131,16 @@ const Cart = () => {
         })),
         orderTotal: {
           itemsTotal: itemsTotal,
-          platformFee: platformFee,
+          deliveryCharge: 0,
+          convenienceFee: 0,
           tip: tipAmount,
+          donation: showDonation ? 1 : 0,
           total: grandTotal
         },
-        customerLocation: locationData, // This might be null
+        customerLocation: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        },
         orderStatus: "PENDING",
         orderDate: new Date().toISOString()
       };
@@ -183,16 +181,113 @@ const Cart = () => {
           }
         });
 
+        // Show success message
+       
+
       } catch (apiError) {
         console.error('API call failed:', apiError);
         throw new Error(apiError.message || 'Failed to communicate with server');
+      } finally {
+        setIsPlacingOrder(false);
       }
 
     } catch (error) {
       console.error('Error placing order:', error);
-      alert('Failed to place order. Please try again.');
-    } finally {
-      setIsPlacingOrder(false);
+      
+      let errorMessage = 'Failed to place order. ';
+      if (error.name === 'GeolocationPositionError') {
+        errorMessage += 'Please enable location services and try again.';
+      } else if (error.message) {
+        errorMessage += error.message;
+      } else {
+        errorMessage += 'Please try again later.';
+      }
+      
+      alert(errorMessage);
+    }
+  };
+
+  const requestLocation = async () => {
+    if (!navigator.geolocation) {
+      alert('Location services are not supported by your browser');
+      setLocationStatus('denied');
+      setShowLocationModal(false);
+      return;
+    }
+
+    try {
+      // This will trigger the browser's native location permission prompt
+      const permissionStatus = await navigator.permissions.query({ name: 'geolocation' });
+      
+      if (permissionStatus.state === 'granted') {
+        // Location already permitted, get coordinates
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            setLocationStatus('granted');
+            setShowLocationModal(false);
+          },
+          (error) => {
+            console.error('Location error:', error);
+            setLocationStatus('denied');
+            setShowLocationModal(false);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+          }
+        );
+      } else if (permissionStatus.state === 'prompt') {
+        // Will show the native browser prompt
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            setLocationStatus('granted');
+            setShowLocationModal(false);
+          },
+          (error) => {
+            console.error('Location error:', error);
+            setLocationStatus('denied');
+            setShowLocationModal(false);
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 10000,
+            maximumAge: 0
+          }
+        );
+      } else {
+        // Permission denied
+        setLocationStatus('denied');
+        setShowLocationModal(false);
+      }
+
+      // Listen for permission changes
+      permissionStatus.onchange = () => {
+        if (permissionStatus.state === 'granted') {
+          setLocationStatus('granted');
+        } else {
+          setLocationStatus('denied');
+        }
+      };
+    } catch (error) {
+      console.error('Permission error:', error);
+      // Fallback to regular geolocation request
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setLocationStatus('granted');
+          setShowLocationModal(false);
+        },
+        (error) => {
+          console.error('Location error:', error);
+          setLocationStatus('denied');
+          setShowLocationModal(false);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 0
+        }
+      );
     }
   };
 
@@ -439,6 +534,58 @@ const Cart = () => {
               <p className="text-primary-light">
                 Please wait while we confirm your order...
               </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Location Modal */}
+      {showLocationModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center">
+          <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-semibold text-gray-900">Enable Location</h3>
+              <button 
+                onClick={() => {
+                  setShowLocationModal(false);
+                  setLocationStatus('denied');
+                }}
+                className="p-1 hover:bg-gray-100 rounded-full"
+              >
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="flex items-center gap-4 mb-6">
+              <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                <Navigation className="w-6 h-6 text-primary" />
+              </div>
+              <div className="flex-1">
+                <p className="text-gray-600">
+                  Allow access to your device's location for better delivery service
+                </p>
+                <p className="text-sm text-gray-500 mt-1">
+                  This will open your browser's location permission
+                </p>
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowLocationModal(false);
+                  setLocationStatus('denied');
+                }}
+                className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+              >
+                Skip
+              </button>
+              <button
+                onClick={requestLocation}
+                className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
+              >
+                Continue
+              </button>
             </div>
           </div>
         </div>
