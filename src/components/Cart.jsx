@@ -1,6 +1,6 @@
 // components/Cart.jsx
 import React, { useState, useEffect } from 'react';
-import { X, Clock, Info, Plus, MapPin, Package, ChevronDown } from 'lucide-react';
+import { X, Clock, Info, Plus, MapPin, Package, ChevronDown, Navigation } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -37,6 +37,8 @@ const Cart = () => {
   const minimumOrderAmount = 100;
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationStatus, setLocationStatus] = useState('pending'); // 'pending', 'granted', 'denied'
 
   // Load saved addresses when component mounts
   useEffect(() => {
@@ -93,11 +95,7 @@ const Cart = () => {
   };
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
-      alert('Please select a delivery address');
-      return;
-    }
-    
+    if (!selectedAddress) return;
     if (!isOrderValid) {
       alert(`Minimum order amount is ₹${minimumOrderAmount}`);
       return;
@@ -106,13 +104,24 @@ const Cart = () => {
     try {
       setIsPlacingOrder(true);
 
-      // Format the order data without requiring location
+      // Get user's location
+      const position = await new Promise((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 5000,
+          maximumAge: 0
+        });
+      });
+
+      // Format the order data to match the API structure
       const orderData = {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
         deliveryAddress: {
+
           flatNo: selectedAddress.flatNo,
           society: selectedAddress.society,
+          
         },
         orderItems: state.items.map(item => ({
           id: item.id,
@@ -123,67 +132,105 @@ const Cart = () => {
         })),
         orderTotal: {
           itemsTotal: itemsTotal,
-          platformFee: platformFee,
+          deliveryCharge: 0,
+          convenienceFee: 0,
           tip: tipAmount,
+          donation: showDonation ? 1 : 0,
           total: grandTotal
+        },
+        customerLocation: {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
         },
         orderStatus: "PENDING",
         orderDate: new Date().toISOString()
       };
 
-      // Optional: Try to get location if available, but don't wait for it
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          orderData.customerLocation = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          };
-        },
-        (error) => {
-          console.log('Location not available:', error);
-          // Continue without location
-        },
-        { timeout: 3000 }
-      );
-
       console.log('Sending order data:', orderData);
 
-      const response = await fetch('https://products.jogisuperstore.com/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(orderData)
-      });
+      try {
+        const response = await fetch('https://products.jogisuperstore.com/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(orderData)
+        });
 
-      if (!response.ok) {
-        throw new Error('Failed to place order. Please try again.');
-      }
-
-      const data = await response.json();
-      
-      // Clear cart and close it
-      dispatch({ type: 'CLEAR_CART' });
-      dispatch({ type: 'CLOSE_CART' });
-      
-      // Navigate to order confirmation
-      navigate('/order-confirmation', { 
-        state: { 
-          orderId: data._id,
-          address: selectedAddress,
-          items: state.items,
-          totalAmount: grandTotal,
-          orderDate: new Date().toISOString()
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('API Error Response:', errorData);
+          throw new Error(errorData.message || 'Failed to place order');
         }
-      });
+
+        const data = await response.json();
+        console.log('API Success Response:', data);
+
+        // Clear cart and close it
+        dispatch({ type: 'CLEAR_CART' });
+        dispatch({ type: 'CLOSE_CART' });
+        
+        // Navigate to order confirmation
+        navigate('/order-confirmation', { 
+          state: { 
+            orderId: data._id,
+            address: selectedAddress,
+            items: state.items,
+            totalAmount: grandTotal,
+            orderDate: new Date().toISOString()
+          }
+        });
+
+        // Show success message
+       
+
+      } catch (apiError) {
+        console.error('API call failed:', apiError);
+        throw new Error(apiError.message || 'Failed to communicate with server');
+      } finally {
+        setIsPlacingOrder(false);
+      }
 
     } catch (error) {
       console.error('Error placing order:', error);
-      alert(error.message || 'Failed to place order. Please try again.');
-    } finally {
-      setIsPlacingOrder(false);
+      
+      let errorMessage = 'Failed to place order. ';
+      if (error.name === 'GeolocationPositionError') {
+        errorMessage += 'Please enable location services and try again.';
+      } else if (error.message) {
+        errorMessage += error.message;
+      } else {
+        errorMessage += 'Please try again later.';
+      }
+      
+      alert(errorMessage);
     }
+  };
+
+  const requestLocation = () => {
+    setShowLocationModal(true);
+    
+    if (!navigator.geolocation) {
+      setLocationStatus('denied');
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setLocationStatus('granted');
+        setShowLocationModal(false);
+      },
+      (error) => {
+        setLocationStatus('denied');
+        console.log('Location error:', error);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 5000,
+        maximumAge: 0
+      }
+    );
   };
 
   return (
@@ -387,29 +434,90 @@ const Cart = () => {
           </div>
         </div>
 
+        {/* Location Permission Modal */}
+        {showLocationModal && (
+          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center">
+            <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-semibold text-gray-900">Enable Location</h3>
+                <button 
+                  onClick={() => setShowLocationModal(false)}
+                  className="p-1 hover:bg-gray-100 rounded-full"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+              
+              <div className="flex items-center gap-4 mb-6">
+                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
+                  <Navigation className="w-6 h-6 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <p className="text-gray-600">
+                    Allow Jogi Super Store to access your location for better delivery service
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex gap-3">
+                <button
+                  onClick={() => setShowLocationModal(false)}
+                  className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
+                >
+                  Not Now
+                </button>
+                <button
+                  onClick={requestLocation}
+                  className="flex-1 px-4 py-2.5 bg-primary text-white rounded-lg hover:bg-primary-dark transition-colors"
+                >
+                  Allow Location
+                </button>
+              </div>
+
+              {locationStatus === 'denied' && (
+                <p className="mt-4 text-sm text-gray-500 text-center">
+                  You can still place your order without location access
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Bottom Bar */}
         <div className="sticky bottom-0 bg-white border-t p-4">
-          <button
-            disabled={!selectedAddress || !isOrderValid || isPlacingOrder}
-            onClick={handlePlaceOrder}
-            className={`w-full py-4 rounded-lg flex items-center justify-between px-6 ${
-              selectedAddress && isOrderValid && !isPlacingOrder
-                ? 'bg-primary text-white hover:bg-primary-dark' 
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
-          >
-            <span className="font-semibold">₹{grandTotal}</span>
-            <span className="flex items-center gap-2">
-              {!selectedAddress 
-                ? 'Select Address' 
-                : !isOrderValid 
-                  ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
-                  : isPlacingOrder
-                    ? 'Placing Order...'
-                    : 'Place Order'}
-              <span className="text-2xl">›</span>
-            </span>
-          </button>
+          <div className="flex flex-col gap-3">
+            {locationStatus === 'pending' && (
+              <button
+                onClick={requestLocation}
+                className="w-full py-2 text-primary flex items-center justify-center gap-2 bg-primary/5 rounded-lg hover:bg-primary/10 transition-colors"
+              >
+                <Navigation size={18} />
+                Enable Location for Better Service
+              </button>
+            )}
+            
+            <button
+              disabled={!selectedAddress || !isOrderValid || isPlacingOrder}
+              onClick={handlePlaceOrder}
+              className={`w-full py-4 rounded-lg flex items-center justify-between px-6 ${
+                selectedAddress && isOrderValid && !isPlacingOrder
+                  ? 'bg-primary text-white hover:bg-primary-dark' 
+                  : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+              }`}
+            >
+              <span className="font-semibold">₹{grandTotal}</span>
+              <span className="flex items-center gap-2">
+                {!selectedAddress 
+                  ? 'Select Address' 
+                  : !isOrderValid 
+                    ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
+                    : isPlacingOrder
+                      ? 'Placing Order...'
+                      : 'Place Order'}
+                <span className="text-2xl">›</span>
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
