@@ -147,7 +147,7 @@ const Cart = () => {
       console.log('Sending order data:', orderData);
 
       try {
-        const response = await fetch('https://jss-product-aksm.vercel.app/api/orders', {
+        const response = await fetch('https://products.jogisuperstore.com/api/orders', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
