@@ -1,6 +1,6 @@
 // components/Cart.jsx
 import React, { useState, useEffect } from 'react';
-import { X, Clock, Info, Plus, MapPin, Package, ChevronDown, Navigation } from 'lucide-react';
+import { X, Clock, Info, Plus, MapPin, Package, ChevronDown } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useNavigate } from 'react-router-dom';
 
@@ -37,8 +37,6 @@ const Cart = () => {
   const minimumOrderAmount = 100;
 
   const [isPlacingOrder, setIsPlacingOrder] = useState(false);
-  const [showLocationModal, setShowLocationModal] = useState(false);
-  const [locationStatus, setLocationStatus] = useState('not-requested'); // 'not-requested', 'granted', 'denied'
 
   // Load saved addresses when component mounts
   useEffect(() => {
@@ -95,11 +93,7 @@ const Cart = () => {
   };
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddress) {
-      alert('Please select a delivery address');
-      return;
-    }
-    
+    if (!selectedAddress) return;
     if (!isOrderValid) {
       alert(`Minimum order amount is ₹${minimumOrderAmount}`);
       return;
@@ -108,7 +102,26 @@ const Cart = () => {
     try {
       setIsPlacingOrder(true);
 
-      // Basic order data without location
+      // Try to get location but don't block order if it fails
+      let locationData = null;
+      try {
+        const position = await new Promise((resolve, reject) => {
+          navigator.geolocation.getCurrentPosition(resolve, reject, {
+            enableHighAccuracy: true,
+            timeout: 5000,
+            maximumAge: 0
+          });
+        });
+        locationData = {
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude
+        };
+      } catch (locationError) {
+        console.log('Location access denied or error:', locationError);
+        // Continue without location
+      }
+
+      // Format the order data
       const orderData = {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
@@ -129,89 +142,58 @@ const Cart = () => {
           tip: tipAmount,
           total: grandTotal
         },
+        customerLocation: locationData, // This might be null
         orderStatus: "PENDING",
         orderDate: new Date().toISOString()
       };
 
-      // Try to get location if granted, but don't block order if not available
-      if (locationStatus === 'granted') {
-        try {
-          const position = await new Promise((resolve, reject) => {
-            navigator.geolocation.getCurrentPosition(resolve, reject, {
-              enableHighAccuracy: true,
-              timeout: 5000,
-              maximumAge: 0
-            });
-          });
-          orderData.customerLocation = {
-            latitude: position.coords.latitude,
-            longitude: position.coords.longitude
-          };
-        } catch (error) {
-          console.log('Location error:', error);
-          // Continue without location
+      console.log('Sending order data:', orderData);
+
+      try {
+        const response = await fetch('https://products.jogisuperstore.com/api/orders', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify(orderData)
+        });
+
+        if (!response.ok) {
+          const errorData = await response.json();
+          console.error('API Error Response:', errorData);
+          throw new Error(errorData.message || 'Failed to place order');
         }
+
+        const data = await response.json();
+        console.log('API Success Response:', data);
+
+        // Clear cart and close it
+        dispatch({ type: 'CLEAR_CART' });
+        dispatch({ type: 'CLOSE_CART' });
+        
+        // Navigate to order confirmation
+        navigate('/order-confirmation', { 
+          state: { 
+            orderId: data._id,
+            address: selectedAddress,
+            items: state.items,
+            totalAmount: grandTotal,
+            orderDate: new Date().toISOString()
+          }
+        });
+
+      } catch (apiError) {
+        console.error('API call failed:', apiError);
+        throw new Error(apiError.message || 'Failed to communicate with server');
       }
-
-      const response = await fetch('https://products.jogisuperstore.com/api/orders', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify(orderData)
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to place order. Please try again.');
-      }
-
-      const data = await response.json();
-      
-      // Clear cart and close it
-      dispatch({ type: 'CLEAR_CART' });
-      dispatch({ type: 'CLOSE_CART' });
-      
-      // Navigate to order confirmation
-      navigate('/order-confirmation', { 
-        state: { 
-          orderId: data._id,
-          address: selectedAddress,
-          items: state.items,
-          totalAmount: grandTotal,
-          orderDate: new Date().toISOString()
-        }
-      });
 
     } catch (error) {
       console.error('Error placing order:', error);
-      alert(error.message || 'Failed to place order. Please try again.');
+      alert('Failed to place order. Please try again.');
     } finally {
       setIsPlacingOrder(false);
     }
-  };
-
-  const requestLocation = () => {
-    if (!navigator.geolocation) {
-      setLocationStatus('denied');
-      return;
-    }
-
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLocationStatus('granted');
-        setShowLocationModal(false);
-      },
-      (error) => {
-        setLocationStatus('denied');
-        setShowLocationModal(false);
-      },
-      {
-        enableHighAccuracy: true,
-        timeout: 5000,
-        maximumAge: 0
-      }
-    );
   };
 
   return (
@@ -416,113 +398,32 @@ const Cart = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="sticky bottom-0 bg-white border-t p-4 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
-          <div className="flex flex-col gap-3">
-            {locationStatus === 'not-requested' && (
-              <button
-                onClick={() => setShowLocationModal(true)}
-                className="w-full py-2.5 text-primary flex items-center justify-center gap-2 bg-primary/5 rounded-lg hover:bg-primary/10 transition-all group"
-              >
-                <Navigation size={18} className="group-hover:scale-110 transition-transform" />
-                Enable Location for Better Service
-              </button>
-            )}
-            
-            <button
-              disabled={!selectedAddress || !isOrderValid || isPlacingOrder}
-              onClick={handlePlaceOrder}
-              className={`w-full py-4 rounded-xl flex items-center justify-between px-6 transition-all transform hover:scale-[1.01] ${
-                selectedAddress && isOrderValid && !isPlacingOrder
-                  ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-lg hover:shadow-xl hover:from-green-600 hover:to-green-700' 
-                  : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-lg">₹{grandTotal}</span>
-                {isOrderValid && !isPlacingOrder && (
-                  <span className="text-xs bg-white/20 px-2 py-1 rounded-full">
-                   
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="font-medium">
-                  {!selectedAddress 
-                    ? 'Select Address' 
-                    : !isOrderValid 
-                      ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
-                      : isPlacingOrder
-                        ? (
-                          <div className="flex items-center gap-2">
-                            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-                            Processing...
-                          </div>
-                        )
-                        : 'Place Order'}
-                </span>
-                {!isPlacingOrder && (
-                  <span className="text-2xl leading-none group-hover:translate-x-1 transition-transform">
-                    ›
-                  </span>
-                )}
-              </div>
-            </button>
-          </div>
+        <div className="sticky bottom-0 bg-white border-t p-4">
+          <button
+            disabled={!selectedAddress || !isOrderValid}
+            onClick={handlePlaceOrder}
+            className={`w-full py-4 rounded-lg flex items-center justify-between px-6 ${
+              selectedAddress && isOrderValid 
+                ? 'bg-green-600 text-white' 
+                : 'bg-gray-300 text-gray-500'
+            }`}
+          >
+            <span className="font-semibold">₹{grandTotal}</span>
+            <span className="flex items-center gap-2">
+              {!selectedAddress 
+                ? 'Select Address' 
+                : !isOrderValid 
+                  ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
+                  : 'Place Order'}
+              <span className="text-2xl">›</span>
+            </span>
+          </button>
         </div>
-
-        {/* Location Modal */}
-        {showLocationModal && (
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center">
-            <div className="bg-white rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-lg font-semibold text-gray-900">Enable Location</h3>
-                <button 
-                  onClick={() => {
-                    setShowLocationModal(false);
-                    setLocationStatus('denied');
-                  }}
-                  className="p-1 hover:bg-gray-100 rounded-full"
-                >
-                  <X size={20} />
-                </button>
-              </div>
-              
-              <div className="flex items-center gap-4 mb-6">
-                <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center">
-                  <Navigation className="w-6 h-6 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-gray-600">
-                    Allow Jogi Super Store to access your location for better delivery service
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <button
-                  onClick={() => {
-                    setShowLocationModal(false);
-                    setLocationStatus('denied');
-                  }}
-                  className="flex-1 px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors"
-                >
-                  No
-                </button>
-                <button
-                  onClick={requestLocation}
-                  className="flex-1 px-4 py-2.5 bg-gray-500 text-white rounded-lg hover:bg-primary-dark transition-colors"
-                >
-                  Allow 
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
 
       {isPlacingOrder && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-[60]">
-          <div className="bg-gray-100 p-8 rounded-xl shadow-lg flex flex-col items-center gap-6 max-w-sm w-full mx-4">
+          <div className="bg-white p-8 rounded-xl shadow-lg flex flex-col items-center gap-6 max-w-sm w-full mx-4">
             <div className="relative">
               <div className="w-24 h-24 border-4 border-green-200 rounded-full animate-spin">
                 <div className="w-full h-full border-4 border-green-600 rounded-full animate-ping opacity-20" />
