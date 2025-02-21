@@ -93,7 +93,11 @@ const Cart = () => {
   };
 
   const handlePlaceOrder = async () => {
-    if (!selectedAddress) return;
+    if (!selectedAddress) {
+      alert('Please select a delivery address');
+      return;
+    }
+    
     if (!isOrderValid) {
       alert(`Minimum order amount is ₹${minimumOrderAmount}`);
       return;
@@ -102,26 +106,7 @@ const Cart = () => {
     try {
       setIsPlacingOrder(true);
 
-      // Try to get location but don't block order if it fails
-      let locationData = null;
-      try {
-        const position = await new Promise((resolve, reject) => {
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 5000,
-            maximumAge: 0
-          });
-        });
-        locationData = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude
-        };
-      } catch (locationError) {
-        console.log('Location access denied or error:', locationError);
-        // Continue without location
-      }
-
-      // Format the order data
+      // Format the order data without requiring location
       const orderData = {
         customerName: selectedAddress.name,
         customerPhone: selectedAddress.phone,
@@ -142,55 +127,60 @@ const Cart = () => {
           tip: tipAmount,
           total: grandTotal
         },
-        customerLocation: locationData, // This might be null
         orderStatus: "PENDING",
         orderDate: new Date().toISOString()
       };
 
+      // Optional: Try to get location if available, but don't wait for it
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          orderData.customerLocation = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          };
+        },
+        (error) => {
+          console.log('Location not available:', error);
+          // Continue without location
+        },
+        { timeout: 3000 }
+      );
+
       console.log('Sending order data:', orderData);
 
-      try {
-        const response = await fetch('https://products.jogisuperstore.com/api/orders', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-          },
-          body: JSON.stringify(orderData)
-        });
+      const response = await fetch('https://products.jogisuperstore.com/api/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify(orderData)
+      });
 
-        if (!response.ok) {
-          const errorData = await response.json();
-          console.error('API Error Response:', errorData);
-          throw new Error(errorData.message || 'Failed to place order');
-        }
-
-        const data = await response.json();
-        console.log('API Success Response:', data);
-
-        // Clear cart and close it
-        dispatch({ type: 'CLEAR_CART' });
-        dispatch({ type: 'CLOSE_CART' });
-        
-        // Navigate to order confirmation
-        navigate('/order-confirmation', { 
-          state: { 
-            orderId: data._id,
-            address: selectedAddress,
-            items: state.items,
-            totalAmount: grandTotal,
-            orderDate: new Date().toISOString()
-          }
-        });
-
-      } catch (apiError) {
-        console.error('API call failed:', apiError);
-        throw new Error(apiError.message || 'Failed to communicate with server');
+      if (!response.ok) {
+        throw new Error('Failed to place order. Please try again.');
       }
+
+      const data = await response.json();
+      
+      // Clear cart and close it
+      dispatch({ type: 'CLEAR_CART' });
+      dispatch({ type: 'CLOSE_CART' });
+      
+      // Navigate to order confirmation
+      navigate('/order-confirmation', { 
+        state: { 
+          orderId: data._id,
+          address: selectedAddress,
+          items: state.items,
+          totalAmount: grandTotal,
+          orderDate: new Date().toISOString()
+        }
+      });
 
     } catch (error) {
       console.error('Error placing order:', error);
-      alert('Failed to place order. Please try again.');
+      alert(error.message || 'Failed to place order. Please try again.');
     } finally {
       setIsPlacingOrder(false);
     }
@@ -400,12 +390,12 @@ const Cart = () => {
         {/* Bottom Bar */}
         <div className="sticky bottom-0 bg-white border-t p-4">
           <button
-            disabled={!selectedAddress || !isOrderValid}
+            disabled={!selectedAddress || !isOrderValid || isPlacingOrder}
             onClick={handlePlaceOrder}
             className={`w-full py-4 rounded-lg flex items-center justify-between px-6 ${
-              selectedAddress && isOrderValid 
-                ? 'bg-green-600 text-white' 
-                : 'bg-gray-300 text-gray-500'
+              selectedAddress && isOrderValid && !isPlacingOrder
+                ? 'bg-primary text-white hover:bg-primary-dark' 
+                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
             }`}
           >
             <span className="font-semibold">₹{grandTotal}</span>
@@ -414,7 +404,9 @@ const Cart = () => {
                 ? 'Select Address' 
                 : !isOrderValid 
                   ? `Add ₹${minimumOrderAmount - itemsTotal} more` 
-                  : 'Place Order'}
+                  : isPlacingOrder
+                    ? 'Placing Order...'
+                    : 'Place Order'}
               <span className="text-2xl">›</span>
             </span>
           </button>
