@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { getAuth, signOut } from "firebase/auth";
 import { Search, X, ShoppingCart, LogOut, ChevronDown, User, Package, Settings, LogIn } from "lucide-react";
 import { useCart } from "../context/CartContext";
 import { supabase } from "../lib/supabase";
@@ -55,17 +54,17 @@ const Navbar = ({ setIsAuthenticated }) => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const handleLogout = () => {
-    const auth = getAuth();
-    signOut(auth)
-      .then(() => {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        setIsAuthenticated(false);
-        setUser(null);
-        navigate("/login");
-      })
-      .catch((error) => console.error("Logout Error:", error));
+  const handleLogout = async () => {
+    try {
+      await supabase.auth.signOut();
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      setIsAuthenticated(false);
+      setUser(null);
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout Error:", error);
+    }
   };
 
   return (

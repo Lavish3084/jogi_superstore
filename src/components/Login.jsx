@@ -1,25 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getAuth, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { initializeApp } from "firebase/app";
+import { supabase } from "../lib/supabase";
 import { FcGoogle } from "react-icons/fc";
 import { motion } from "framer-motion";
 import { Sparkles, ShieldCheck } from "lucide-react";
-
-const firebaseConfig = {
-  apiKey: "AIzaSyAc3JiA3UIS2uPEFjEVy5TR7H57NsCSpek",
-  authDomain: "jogisuperstore.firebaseapp.com",
-  projectId: "jogisuperstore",
-  storageBucket: "jogisuperstore.firebasestorage.app",
-  messagingSenderId: "138604450315",
-  appId: "1:138604450315:web:2f9f67c79563520f066d0e",
-  measurementId: "G-Z88FP52ZD4"
-};
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const provider = new GoogleAuthProvider();
-
 const Login = () => {
   const navigate = useNavigate();
   const [error, setError] = useState("");
@@ -34,16 +18,25 @@ const Login = () => {
     try {
       setIsLoading(true);
       setError("");
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-      localStorage.setItem("token", user.accessToken);
-      localStorage.setItem("user", JSON.stringify(user));
-      window.dispatchEvent(new Event('storage'));
-      navigate("/");
+
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin,
+        },
+      });
+
+      if (error) {
+        throw error;
+      }
+      // Note: We don't manually set localStorage or navigate here 
+      // because Supabase will redirect the user to Google and back.
+      // After redirect, the onAuthStateChange listener in App.jsx 
+      // will handle saving to localStorage and the component will unmount.
+
     } catch (error) {
       console.error("Google Sign-In Error:", error);
       setError(error.message || "Failed to sign in with Google");
-    } finally {
       setIsLoading(false);
     }
   };

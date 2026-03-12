@@ -13,6 +13,8 @@ import Login from './components/Login'; // Import Login Component
 import Profile from './components/Profile';
 import Orders from './components/Orders';
 import Settings from './components/Settings';
+import { supabase } from './lib/supabase';
+
 
 import AdminLayout from './components/Admin/AdminLayout';
 import ProductList from './components/Admin/ProductList';
@@ -42,12 +44,33 @@ const App = () => {
     // Listen for changes in localStorage and update authentication state
     window.addEventListener('storage', checkAuth);
 
+    // Listen to Supabase Auth State
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        if (event === 'SIGNED_IN' && session) {
+          const userObj = {
+            ...session.user.user_metadata,
+            email: session.user.email,
+            uid: session.user.id
+          };
+          localStorage.setItem('token', session.access_token);
+          localStorage.setItem('user', JSON.stringify(userObj));
+          setIsAuthenticated(true);
+        } else if (event === 'SIGNED_OUT') {
+          localStorage.removeItem('token');
+          localStorage.removeItem('user');
+          setIsAuthenticated(false);
+        }
+      }
+    );
+
     // Check auth state initially
     checkAuth();
 
-    // Cleanup event listener on unmount
+    // Cleanup event listeners on unmount
     return () => {
       window.removeEventListener('storage', checkAuth);
+      subscription.unsubscribe();
     };
   }, []);
 
