@@ -22,7 +22,7 @@ import ProductForm from './components/Admin/ProductForm';
 import AdminOrders from './components/Admin/AdminOrders';
 
 const ADMIN_EMAIL = 'lprabh096@gmail.com';
-const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com'];
+const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com','sujalchopra092@gmail.com'];
 
 const AdminGuard = ({ children }) => {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
