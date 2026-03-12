@@ -7,7 +7,7 @@ import {
   Shield, Package, ShoppingBag, ChevronRight, Sparkles
 } from "lucide-react";
 
-const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com'];
+const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com','sujalchopra092@gmail.com'];
 
 const Profile = () => {
   const navigate = useNavigate();
