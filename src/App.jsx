@@ -14,8 +14,24 @@ import Profile from './components/Profile';
 import Orders from './components/Orders';
 import Settings from './components/Settings';
 
+import AdminLayout from './components/Admin/AdminLayout';
+import ProductList from './components/Admin/ProductList';
+import ProductForm from './components/Admin/ProductForm';
+import AdminOrders from './components/Admin/AdminOrders';
+
+const ADMIN_EMAIL = 'lprabh096@gmail.com';
+const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com'];
+
+const AdminGuard = ({ children }) => {
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  if (!ADMIN_EMAILS.includes(user.email)) {
+    return <Navigate to="/" replace />;
+  }
+  return children;
+};
+
 const App = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => !!localStorage.getItem("token"));
 
   useEffect(() => {
     const checkAuth = () => {
@@ -56,7 +72,18 @@ const App = () => {
                   <Route path="/order-confirmation" element={<OrderConfirmation />} />
                   <Route path="/profile" element={<Profile />} />
                   <Route path="/orders" element={<Orders />} />
+
+
                   <Route path="/settings" element={<Settings />} />
+
+                  {/* Admin Routes */}
+                  <Route path="/admin" element={<AdminGuard><AdminLayout /></AdminGuard>}>
+                    <Route index element={<Navigate to="/admin/products" replace />} />
+                    <Route path="products" element={<ProductList />} />
+                    <Route path="products/new" element={<ProductForm />} />
+                    <Route path="products/:id/edit" element={<ProductForm />} />
+                    <Route path="orders" element={<AdminOrders />} />
+                  </Route>
                 </>
               )}
             </Routes>

@@ -1,53 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Search, Clock } from 'lucide-react';
+import { ChevronRight, ShoppingBag, Sparkles, TrendingUp } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
+import { supabase } from '../lib/supabase';
 
-const categoryMap = [
-  { id: 12, name: 'Paan Corner', image: 'pan.avif' },
-  { id: 10, name: 'Dairy, Bread & Eggs', image: 'bread.avif' },
-  { id: 11, name: 'Snacks & Munchies', image: 'munchies.avif' },
-  { id: 6, name: 'Cold Drinks & Juices', image: 'colddrinks.avif' },
-  { id: 17, name: 'Breakfast & Instant Food', image: 'breakfast.avif' },
-  { id: 22, name: 'Sweet Tooth', image: 'sweettooth.avif' },
-  { id: 4, name: 'Bakery & Biscuits', image: 'bakery.avif' },
-  { id: 24, name: 'Tea, Coffee & Health Drink', image: 'Tea.avif' },
-  { id: 133, name: 'Atta, Rice & Dal', image: 'atta.avif' },
-  { id: 33, name: 'Sauces & Spreads', image: 'sauces.avif' },
-  { id: 44, name: 'Pharma & Wellness', image: 'pharma.avif' },
-  { id: 123, name: 'Box Pack Cigarettes', image:'pan.avif' }
-];
-
-const productSections = [
-  { id: 10, title: 'Dairy, Bread & Eggs', type: 'dairy' },
-  { id: 11, title: 'Rolling paper & tobacco', type: 'tobacco' },
-  { id: 6, title: 'Cold Drinks & Juices', type: 'drinks' },
-  // ... other sections
-];
-
-const banners = [
-  {
-    id: 1,
-    image: 'https://images.unsplash.com/photo-1604719312566-8912e9227c6a?q=80&w=1200',
-    title: 'Fresh Groceries Daily',
-    description: 'Quality products at your doorstep',
-    buttonText: 'Shop Now'
-  },
-  {
-    id: 2,
-    image: 'https://images.unsplash.com/photo-1608686207856-001b95cf60ca?q=80&w=1200',
-    title: 'Daily Essentials',
-    description: 'Get up to 25% off on household items',
-    buttonText: 'View Offers'
-  },
-  {
-    id: 3,
-    image: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?q=80&w=1200',
-    title: 'Snacks & Beverages',
-    description: 'Your favorite brands, delivered fast',
-    buttonText: 'Explore'
-  }
+// No default categories to avoid ID mismatch with Supabase UUIDs
+const defaultBanners = [
+  { id: 1, image: 'banner_supplements_1.png', title: 'Premium Supplements', description: 'Fuel your fitness journey with top-tier nutrition', buttonText: 'Shop Now' },
+  { id: 2, image: 'banner_supplements_2.png', title: 'Fuel Your Gains', description: 'Exclusive deals on mass gainers and proteins', buttonText: 'View Offers' },
+  { id: 3, image: 'banner_supplements_3.png', title: 'Health & Wellness', description: 'Vitamins, Fish Oils, and Green Superfoods', buttonText: 'Explore' }
 ];
 
 const Categories = () => {
@@ -55,56 +17,65 @@ const Categories = () => {
   const navigate = useNavigate();
   const [currentBanner, setCurrentBanner] = useState(0);
   const { state, dispatch } = useCart();
+
+  const [categories, setCategories] = useState([]);
+  const [banners, setBanners] = useState(defaultBanners);
   const [products, setProducts] = useState({});
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [filteredProducts, setFilteredProducts] = useState([]);
 
-  // Store current route in sessionStorage
   useEffect(() => {
     if (location.pathname.includes('/category/')) {
       sessionStorage.setItem('lastCategoryRoute', location.pathname);
     }
   }, [location]);
 
-  // Check for stored route on mount
   useEffect(() => {
-    const lastRoute = sessionStorage.getItem('lastCategoryRoute');
-    if (lastRoute && lastRoute.includes('/category/')) {
-      navigate(lastRoute);
-    }
-  }, []);
-
-  useEffect(() => {
-    const fetchProducts = async () => {
+    const fetchData = async () => {
       try {
-        const response = await fetch('https://products.jogisuperstore.com/api/products');
-        const data = await response.json();
-        
-        // Group products by category
-        const productsByCategory = {};
-        data.forEach(product => {
-          const categoryId = product.subcategoryId;
-          if (!productsByCategory[categoryId]) {
-            productsByCategory[categoryId] = [];
-          }
-          productsByCategory[categoryId].push(product);
-        });
-        
-        setProducts(productsByCategory);
+        const { data: categoriesData } = await supabase
+          .from('categories')
+          .select('*')
+          .order('created_at', { ascending: true });
+
+        if (categoriesData?.length > 0) setCategories(categoriesData);
+
+        const { data: bannersData } = await supabase
+          .from('banners')
+          .select('*')
+          .eq('active', true)
+          .order('created_at', { ascending: true });
+
+        if (bannersData?.length > 0) setBanners(bannersData);
+
+        const { data: productsData } = await supabase
+          .from('products')
+          .select('*');
+
+        if (productsData?.length > 0) {
+          const productsByCategory = {};
+          productsData.forEach(product => {
+            const categoryId = product.category_id;
+            if (!productsByCategory[categoryId]) productsByCategory[categoryId] = [];
+            productsByCategory[categoryId].push(product);
+          });
+          setProducts(productsByCategory);
+        }
+
         setLoading(false);
       } catch (error) {
-        console.error('Error fetching products:', error);
+        console.error('Error fetching data:', error);
         setLoading(false);
       }
     };
-
-    fetchProducts();
+    fetchData();
   }, []);
 
   useEffect(() => {
     if (searchQuery) {
-      const filtered = products.filter(product => 
+      const allProducts = Object.values(products).flat();
+      const filtered = allProducts.filter(product =>
         product.name.toLowerCase().includes(searchQuery.toLowerCase())
       );
       setFilteredProducts(filtered);
@@ -116,199 +87,248 @@ const Categories = () => {
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentBanner((prev) => (prev + 1) % banners.length);
-    }, 3000); // Change banner every 3 seconds
-
+    }, 4000);
     return () => clearInterval(timer);
-  }, []);
+  }, [banners.length]);
+
+  const getCartItem = (productId) => state.items.find(item => item.id === productId);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-4 bg-secondary-light">
-      {/* Enhanced Banner Carousel */}
-      <div className="mb-8">
-        <div className="relative rounded-2xl overflow-hidden bg-secondary shadow-lg">
-          <div className="relative h-[300px] md:h-[400px]">
-            <img 
-              src={banners[currentBanner].image}
-              alt={banners[currentBanner].title}
-              className="w-full h-full object-cover transition-opacity duration-500"
+    <div className="min-h-screen bg-gray-50/50">
+      <div className="max-w-7xl mx-auto px-4 py-5 space-y-8">
+
+        {/* Hero Banner */}
+        <div className="relative rounded-3xl overflow-hidden shadow-xl bg-gray-900 h-[220px] sm:h-[280px] md:h-[360px]">
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={currentBanner}
+              src={banners[currentBanner]?.image}
+              alt={banners[currentBanner]?.title}
+              className="absolute inset-0 w-full h-full object-cover"
+              initial={{ opacity: 0, scale: 1.05 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.6 }}
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 to-transparent flex items-center">
-              <div className="text-white p-8 md:p-12 max-w-[600px]">
-                <motion.h2 
-                  key={banners[currentBanner].title}
+          </AnimatePresence>
+          <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
+          <div className="absolute inset-0 flex items-end pb-10 sm:pb-12">
+            <div className="px-6 sm:px-10 md:px-14 max-w-lg">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={currentBanner}
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.5 }}
-                  className="text-3xl md:text-4xl font-bold mb-4"
                 >
-                  {banners[currentBanner].title}
-                </motion.h2>
-                <motion.p 
-                  key={banners[currentBanner].description}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.1 }}
-                  className="text-lg md:text-xl mb-6"
-                >
-                  {banners[currentBanner].description}
-                </motion.p>
-                <motion.button 
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: 0.2 }}
-                  className="bg-primary hover:bg-primary-dark text-white px-6 py-3 rounded-lg text-lg transition-colors duration-300"
-                >
-                  {banners[currentBanner].buttonText}
-                </motion.button>
-              </div>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-white bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full mb-3">
+                    <Sparkles size={12} />
+                    Featured
+                  </span>
+                  <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-white leading-tight mb-2">
+                    {banners[currentBanner]?.title}
+                  </h2>
+                  <p className="text-sm sm:text-base text-white/70 mb-4 line-clamp-2">
+                    {banners[currentBanner]?.description}
+                  </p>
+                  <button
+                    onClick={() => navigate('/products')}
+                    className="inline-flex items-center gap-2 bg-white text-gray-900 px-5 py-2.5 rounded-xl text-sm font-semibold hover:bg-gray-800 hover:text-white transition-all duration-300 shadow-lg"
+                  >
+                    {banners[currentBanner]?.buttonText || 'Shop Now'}
+                    <ChevronRight size={16} />
+                  </button>
+                </motion.div>
+              </AnimatePresence>
             </div>
           </div>
-          {/* Banner Navigation Dots */}
-          <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 flex gap-2">
-            {banners.map((_, index) => (
+          {/* Dots */}
+          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5">
+            {banners.map((_, i) => (
               <button
-                key={index}
-                onClick={() => setCurrentBanner(index)}
-                className={`w-2 h-2 rounded-full transition-all duration-300 ${
-                  currentBanner === index 
-                    ? 'bg-white w-6' 
-                    : 'bg-white/50 hover:bg-white/75'
-                }`}
-                aria-label={`Go to slide ${index + 1}`}
+                key={i}
+                onClick={() => setCurrentBanner(i)}
+                className={`h-1.5 rounded-full transition-all duration-500 ${i === currentBanner ? 'bg-white w-6' : 'bg-white/40 w-1.5 hover:bg-white/60'
+                  }`}
               />
             ))}
           </div>
         </div>
-      </div>
 
-      <h2 className="text-2xl font-bold mb-6 text-primary-dark">Shop by category</h2>
-      
-      {/* Categories Grid */}
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-6 gap-3 mb-8">
-        {categoryMap.map((category) => (
-          <Link
-            key={category.id}
-            to={`/category/${category.id}`}
-            className="block group"
-          >
-            <div className="aspect-square rounded-lg overflow-hidden bg-secondary hover:bg-secondary-dark transition-colors p-2">
-              <img
-                src={category.image}
-                alt={category.name}
-                className="w-full h-full object-contain"
-              />
+        {/* Categories */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-6 bg-primary rounded-full" />
+              <h2 className="text-lg font-bold text-gray-800">Shop by Category</h2>
             </div>
-            <h3 className="text-xs text-center mt-1 text-primary">
-              {category.name}
-            </h3>
-          </Link>
-        ))}
-      </div>
+            <Link to="/products" className="text-xs font-semibold text-gray-900 hover:underline flex items-center gap-0.5">
+              View All <ChevronRight size={14} />
+            </Link>
+          </div>
 
-      {/* Product Sections */}
-      <div className="space-y-8">
-        {productSections.map((section) => (
-          <div key={section.id}>
-            <div className="flex justify-between items-center mb-4">
-              <h2 className="text-xl font-bold text-primary-dark">{section.title}</h2>
-              <Link 
-                to={`/category/${section.id}`} 
-                className="text-primary hover:text-primary-dark transition-colors"
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4">
+            {categories.map((category, i) => (
+              <motion.div
+                key={category.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: i * 0.03, duration: 0.3 }}
               >
-                see all
-              </Link>
-            </div>
-            
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {products[section.id]?.slice(0, 6).map((product) => (
-                <div key={product.id} className="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow">
-                  <div className="relative">
+                <Link
+                  to={`/category/${category.id}`}
+                  className="group flex flex-col items-center"
+                >
+                  <div className="w-full aspect-square max-w-[110px] bg-white rounded-2xl border border-gray-100 p-3 flex items-center justify-center shadow-sm group-hover:shadow-md group-hover:border-gray-900 group-hover:-translate-y-1 transition-all duration-300">
                     <img
-                      src={product.image}
-                      alt={product.name}
-                      className="w-full aspect-square object-contain mb-2"
+                      src={category.image}
+                      alt={category.name}
+                      className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
                     />
-                    <span className="absolute top-2 left-2 bg-gray-100 text-xs px-2 py-1 rounded flex items-center gap-1">
-                     
-                    
-                    </span>
-                    {product.discount && (
-                      <span className="absolute top-2 right-2 bg-blue-100 text-blue-600 text-xs px-2 py-1 rounded">
-                        {product.discount}
-                      </span>
-                    )}
                   </div>
-                  <div className="space-y-2">
-                    <h3 className="text-sm font-medium text-primary-dark">{product.name}</h3>
-                    <p className="text-xs text-primary-light">{product.weight}</p>
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold text-primary">₹{product.discountedPrice}</span>
-                      {state.items.find(item => item.id === product.id) ? (
-                        <div className="flex items-center border border-primary rounded-lg">
-                          <button 
-                            onClick={() => dispatch({ type: 'DECREASE_QUANTITY', payload: product.id })}
-                            className="w-8 h-8 flex items-center justify-center text-primary hover:bg-primary-light"
-                          >
-                            -
-                          </button>
-                          <span className="w-8 h-8 flex items-center justify-center text-primary">
-                            {state.items.find(item => item.id === product.id)?.quantity || 0}
-                          </span>
-                          <button 
-                            onClick={() => dispatch({ type: 'INCREASE_QUANTITY', payload: product })}
-                            className="w-8 h-8 flex items-center justify-center text-primary hover:bg-primary-light"
-                          >
-                            +
-                          </button>
+                  <p className="text-[11px] sm:text-xs font-semibold text-gray-600 group-hover:text-primary text-center mt-2 transition-colors line-clamp-2">
+                    {category.name}
+                  </p>
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+
+        {/* Product Sections by Category */}
+        <div className="space-y-8">
+          {categories.map((category) => {
+            const sectionProducts = products[category.id]?.slice(0, 6) || [];
+            if (sectionProducts.length === 0) return null;
+
+            return (
+              <div key={category.id}>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-gray-800">{category.name}</h2>
+                  </div>
+                  <Link
+                    to={`/category/${category.id}`}
+                    className="text-xs font-semibold text-gray-900 hover:underline flex items-center gap-0.5"
+                  >
+                    See All <ChevronRight size={14} />
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+                  {sectionProducts.map((product) => {
+                    const cartItem = getCartItem(product.id);
+                    const displayPrice = product.discounted_price || product.price;
+                    const hasDiscount = product.discounted_price && product.discounted_price < product.price;
+
+                    return (
+                      <Link
+                        key={product.id}
+                        to={`/products/${product.id}`}
+                        className="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-300"
+                      >
+                        {/* Image */}
+                        <div className="relative bg-gray-50/80 p-3 flex items-center justify-center h-32 sm:h-36">
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            className="max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                          />
+                          {hasDiscount && (
+                            <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
+                              {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
+                            </span>
+                          )}
                         </div>
-                      ) : (
-                        <button
-                          onClick={() => dispatch({ type: 'ADD_ITEM', payload: product })}
-                          className="px-4 py-1 text-sm text-primary border border-primary rounded-lg hover:bg-primary hover:text-black transition-colors"
-                        >
-                          ADD
-                        </button>
-                      )}
+
+                        {/* Info */}
+                        <div className="p-3 space-y-1.5">
+                          <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 leading-tight">{product.name}</h3>
+                          <p className="text-[10px] text-gray-400">{product.weight}</p>
+                          <div className="flex items-center justify-between pt-1">
+                            <div>
+                              <span className="text-sm font-bold text-gray-900">₹{displayPrice}</span>
+                              {hasDiscount && (
+                                <span className="text-[10px] text-gray-400 line-through ml-1">₹{product.price}</span>
+                              )}
+                            </div>
+                            {cartItem ? (
+                              <div
+                                className="flex items-center bg-primary/5 border border-primary/20 rounded-lg overflow-hidden"
+                                onClick={(e) => e.preventDefault()}
+                              >
+                                <button
+                                  onClick={(e) => { e.preventDefault(); dispatch({ type: 'DECREASE_QUANTITY', payload: product.id }); }}
+                                  className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
+                                >
+                                  −
+                                </button>
+                                <span className="w-6 h-7 flex items-center justify-center text-xs font-bold text-primary bg-white border-x border-primary/10">
+                                  {cartItem.quantity}
+                                </span>
+                                <button
+                                  onClick={(e) => { e.preventDefault(); dispatch({ type: 'INCREASE_QUANTITY', payload: product.id }); }}
+                                  className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
+                                className="px-3 py-1.5 text-[11px] font-bold text-white bg-gray-900 rounded-lg shadow-md shadow-gray-200 hover:bg-gray-800 transition-all"
+                              >
+                                ADD
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Search Results */}
+        {searchQuery && filteredProducts.length > 0 && (
+          <div>
+            <h2 className="text-lg font-bold text-gray-800 mb-4">Search Results</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+              {filteredProducts.map((product) => (
+                <Link
+                  key={product.id}
+                  to={`/products/${product.id}`}
+                  className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300"
+                >
+                  <div className="bg-gray-50 p-3 flex items-center justify-center h-32">
+                    <img src={product.image} alt={product.name} className="max-h-full object-contain" />
+                  </div>
+                  <div className="p-3 space-y-1">
+                    <h3 className="text-xs font-semibold text-gray-800 line-clamp-2">{product.name}</h3>
+                    <p className="text-[10px] text-gray-400">{product.weight}</p>
+                    <div className="flex justify-between items-center pt-1">
+                      <span className="text-sm font-bold text-gray-900">₹{product.discounted_price || product.price}</span>
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          dispatch({ type: 'ADD_ITEM', payload: product });
+                        }}
+                        className="px-3 py-1.5 text-[11px] font-bold text-white bg-gray-900 rounded-lg shadow-md shadow-gray-200 hover:bg-gray-800 transition-all"
+                      >
+                        ADD
+                      </button>
                     </div>
                   </div>
-                </div>
+                </Link>
               ))}
             </div>
           </div>
-        ))}
+        )}
       </div>
-
-      {/* Search Results */}
-      {searchQuery && filteredProducts.length > 0 && (
-        <div className="mt-4">
-          <h2 className="text-lg font-semibold mb-4">Search Results</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {filteredProducts.map((product) => (
-              <div key={product.id} className="bg-white rounded-lg p-4">
-                <img
-                  src={product.image}
-                  alt={product.name}
-                  className="w-full aspect-square object-contain mb-2"
-                />
-                <h3 className="text-sm font-medium">{product.name}</h3>
-                <p className="text-xs text-gray-500">{product.weight}</p>
-                <div className="flex justify-between items-center mt-2">
-                  <span className="font-semibold">₹{product.discountedPrice}</span>
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      dispatch({ type: 'ADD_ITEM', payload: product });
-                    }}
-                    className="px-4 py-1 text-sm text-green-600 border border-gray-300 rounded hover:border-green-600"
-                  >
-                    ADD
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 };

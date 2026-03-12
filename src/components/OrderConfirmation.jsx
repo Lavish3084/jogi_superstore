@@ -1,53 +1,61 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, MapPin, Package, Clock } from 'lucide-react';
+import { Check, MapPin, Clock, Package, ShoppingBag } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { motion } from 'framer-motion';
 
 const OrderConfirmation = () => {
   const { state } = useLocation();
   const navigate = useNavigate();
-  
+
   useEffect(() => {
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
+    confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
   }, []);
 
-  if (!state) {
-    navigate('/');
-    return null;
-  }
+  if (!state) { navigate('/'); return null; }
 
   const { orderId, address, items, totalAmount, orderDate } = state;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-white py-8 px-4">
-      <div className="max-w-2xl mx-auto space-y-6">
-        {/* Success Message */}
-        <div className="bg-white rounded-2xl p-6 text-center shadow-lg">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 animate-pulse">
-            <Check className="w-10 h-10 text-primary animate-bounce" />
+    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-gray-50/50 py-8 px-4">
+      <div className="max-w-lg mx-auto space-y-5">
+        {/* Success */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5 }}
+          className="bg-white rounded-3xl p-8 text-center shadow-xl border border-gray-100"
+        >
+          <div className="w-20 h-20 bg-gradient-to-br from-green-50 to-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <motion.div
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ delay: 0.3, type: "spring", stiffness: 200 }}
+            >
+              <Check className="w-10 h-10 text-green-500" strokeWidth={3} />
+            </motion.div>
           </div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">Order Confirmed!</h1>
-          <p className="text-gray-600">Order ID: #{orderId.slice(-8)}</p>
-          <p className="text-sm text-gray-500 mt-1">
-            {new Date(orderDate).toLocaleDateString('en-US', {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
+          <h1 className="text-2xl font-bold text-gray-800 mb-1">Order Confirmed!</h1>
+          <p className="text-sm text-gray-400">
+            Order #{orderId.slice(-8)} • {new Date(orderDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
-        </div>
+        </motion.div>
 
-        {/* Order Summary */}
-        <div className="bg-white rounded-2xl p-6 shadow-lg space-y-4">
-          <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-primary mt-1" />
+        {/* Details */}
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.2 }}
+          className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden"
+        >
+          {/* Address */}
+          <div className="p-4 flex items-start gap-3 border-b border-gray-100">
+            <div className="w-9 h-9 bg-primary/5 rounded-xl flex items-center justify-center flex-shrink-0">
+              <MapPin size={16} className="text-primary" />
+            </div>
             <div>
-              <h3 className="font-medium text-gray-800">Delivery Address</h3>
-              <p className="text-sm text-gray-600 mt-1">
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Delivery Address</p>
+              <p className="text-sm text-gray-700 mt-1">
                 {address.name}<br />
                 {address.flatNo}, {address.society}
                 {address.landmark && `, ${address.landmark}`}<br />
@@ -56,66 +64,66 @@ const OrderConfirmation = () => {
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
-            <Clock className="w-5 h-5 text-primary mt-1" />
+          {/* Expected Time */}
+          <div className="p-4 flex items-start gap-3 border-b border-gray-100">
+            <div className="w-9 h-9 bg-amber-50 rounded-xl flex items-center justify-center flex-shrink-0">
+              <Clock size={16} className="text-amber-600" />
+            </div>
             <div>
-              <h3 className="font-medium text-gray-800">Expected Delivery</h3>
-              <p className="text-sm text-gray-600 mt-1">
-                {new Date(new Date().getTime() + 30 * 60000).toLocaleTimeString('en-US', {
-                  hour: 'numeric',
-                  minute: 'numeric',
-                  hour12: true
-                })}
+              <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Expected Delivery</p>
+              <p className="text-sm font-medium text-gray-700 mt-1">
+                {new Date(new Date().getTime() + 30 * 60000).toLocaleTimeString('en-US', { hour: 'numeric', minute: 'numeric', hour12: true })}
               </p>
             </div>
           </div>
 
-          <div className="border-t pt-4 mt-4">
-            <h3 className="font-medium text-gray-800 mb-3">Order Items ({items.length})</h3>
-            <div className="space-y-3">
+          {/* Items */}
+          <div className="p-4">
+            <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+              Items ({items.length})
+            </p>
+            <div className="space-y-2">
               {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3">
-                  <img 
-                    src={item.image} 
-                    alt={item.name}
-                    className="w-16 h-16 object-contain bg-gray-50 rounded-lg p-2"
-                  />
-                  <div className="flex-1">
-                    <h4 className="text-sm font-medium text-gray-800">{item.name}</h4>
-                    <p className="text-xs text-gray-500">{item.weight}</p>
-                    <div className="flex justify-between items-center mt-1">
-                      <p className="text-sm font-medium text-primary">₹{item.discountedPrice * item.quantity}</p>
-                      <p className="text-xs text-gray-500">Qty: {item.quantity}</p>
-                    </div>
+                <div key={item.id} className="flex items-center gap-3 bg-gray-50 rounded-xl p-2.5">
+                  <img src={item.image} alt={item.name} className="w-12 h-12 object-contain bg-white rounded-lg p-1" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-gray-700 line-clamp-1">{item.name}</p>
+                    <p className="text-[10px] text-gray-400">{item.weight} • Qty: {item.quantity}</p>
                   </div>
+                  <span className="text-xs font-bold text-gray-700">₹{(item.discounted_price || item.price) * item.quantity}</span>
                 </div>
               ))}
             </div>
 
-            <div className="border-t mt-4 pt-4">
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
+            {/* Bill */}
+            <div className="mt-4 pt-3 border-t border-dashed border-gray-200 space-y-1.5">
+              <div className="flex justify-between text-xs text-gray-500">
                 <span>Subtotal</span>
                 <span>₹{totalAmount - 9}</span>
               </div>
-              <div className="flex justify-between text-sm text-gray-600 mb-2">
+              <div className="flex justify-between text-xs text-gray-500">
                 <span>Platform Fee</span>
                 <span>₹9</span>
               </div>
-              <div className="flex justify-between font-medium text-gray-800 text-base pt-2 border-t mt-2">
+              <div className="flex justify-between text-sm font-bold text-gray-800 pt-2 border-t border-gray-200 mt-2">
                 <span>Total Paid</span>
                 <span>₹{totalAmount}</span>
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* Action Button */}
-        <button
+        {/* CTA */}
+        <motion.button
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.4 }}
           onClick={() => navigate('/')}
-          className="w-full bg-primary text-black py-3 rounded-xl hover:bg-primary-dark transition-colors text-base font-medium shadow-lg shadow-primary/20"
+          className="w-full bg-gray-800 hover:bg-gray-700 text-white py-3.5 rounded-2xl font-bold text-sm shadow-lg shadow-gray-400/20 hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2"
         >
+          <ShoppingBag size={18} />
           Continue Shopping
-        </button>
+        </motion.button>
       </div>
     </div>
   );
