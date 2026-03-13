@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Package, ShoppingBag, Plus, ArrowLeft, Menu, X, LayoutGrid } from 'lucide-react';
+import { Package, ShoppingBag, Plus, ArrowLeft, Menu, X, LayoutGrid, Layout } from 'lucide-react';
 
 const AdminLayout = () => {
     const location = useLocation();
@@ -11,6 +11,7 @@ const AdminLayout = () => {
         { icon: Package, label: 'Products', path: '/admin/products' },
         { icon: Plus, label: 'Add Product', path: '/admin/products/new' },
         { icon: ShoppingBag, label: 'Orders', path: '/admin/orders' },
+        { icon: Layout, label: 'Banners', path: '/admin/banners' },
     ];
 
     return (

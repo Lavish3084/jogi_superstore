@@ -3,78 +3,101 @@ import { Facebook, Twitter, Instagram, MapPin, Phone, Mail, Heart } from 'lucide
 
 function Footer() {
   return (
-    <footer className="bg-gray-900 text-gray-300">
-      <div className="max-w-7xl mx-auto px-4 pt-14 pb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10 mb-12">
-          {/* Brand */}
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <img src="/logo.png" alt="Logo" className="h-8 brightness-200" />
-              <span className="text-white font-bold text-lg">Fuel Supplements</span>
+    <footer className="bg-[#0f1115] text-gray-400 pt-20 pb-10 border-t border-white/5">
+      <div className="max-w-7xl mx-auto px-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-16">
+          {/* Brand Identity */}
+          <div className="space-y-6">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-primary to-blue-600 rounded-xl flex items-center justify-center p-2 shadow-lg shadow-primary/20">
+                <img src="/logo.png" alt="Logo" className="w-full h-full object-contain brightness-0 invert" />
+              </div>
+              <span className="text-white font-black text-xl tracking-tight uppercase">Fuel<span className="text-primary">.</span></span>
             </div>
-            <p className="text-sm text-gray-400 leading-relaxed mb-5">
-              Your one-stop destination for premium supplements and exceptional wellness.
+            <p className="text-sm leading-relaxed text-gray-500 max-w-xs">
+              Elevating your fitness journey with scientifically backed supplements and premium wellness solutions.
             </p>
-            <div className="flex gap-2">
+            <div className="flex gap-3">
               {[Facebook, Twitter, Instagram].map((Icon, i) => (
-                <a key={i} href="#" className="w-9 h-9 rounded-lg bg-white/5 flex items-center justify-center text-gray-400 hover:bg-primary hover:text-white transition-all">
-                  <Icon size={16} />
+                <a key={i} href="#" className="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center text-gray-400 hover:bg-primary hover:text-white hover:shadow-lg hover:shadow-primary/20 transition-all duration-300 group">
+                  <Icon size={18} className="group-hover:scale-110 transition-transform" />
                 </a>
               ))}
             </div>
           </div>
 
-          {/* Quick Links */}
+          {/* Navigation Links */}
           <div>
-            <h3 className="text-white text-sm font-bold uppercase tracking-wider mb-4">Quick Links</h3>
-            <ul className="space-y-2.5">
-              {['About Us', 'Contact', 'FAQs', 'Privacy Policy'].map((link) => (
+            <h4 className="text-white text-xs font-bold uppercase tracking-[0.2em] mb-8">Navigation</h4>
+            <ul className="space-y-4">
+              {['About Our Story', 'Premium Shop', 'Latest Arrivals', 'Offers & Deals'].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-sm text-gray-400 hover:text-primary transition-colors">{link}</a>
+                  <a href="#" className="text-[13px] hover:text-primary transition-colors flex items-center gap-2 group">
+                    <span className="w-0 h-px bg-primary group-hover:w-3 transition-all duration-300"></span>
+                    {link}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Customer Service */}
+          {/* Support Links */}
           <div>
-            <h3 className="text-white text-sm font-bold uppercase tracking-wider mb-4">Support</h3>
-            <ul className="space-y-2.5">
-              {['Shipping Info', 'Returns', 'Order Status', 'Payment Options'].map((link) => (
+            <h4 className="text-white text-xs font-bold uppercase tracking-[0.2em] mb-8">Support</h4>
+            <ul className="space-y-4">
+              {['Track Order', 'Shipping Policy', 'Returns & Refunds', 'FAQs'].map((link) => (
                 <li key={link}>
-                  <a href="#" className="text-sm text-gray-400 hover:text-primary transition-colors">{link}</a>
+                  <a href="#" className="text-[13px] hover:text-primary transition-colors flex items-center gap-2 group">
+                    <span className="w-0 h-px bg-primary group-hover:w-3 transition-all duration-300"></span>
+                    {link}
+                  </a>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* Contact */}
-          <div>
-            <h3 className="text-white text-sm font-bold uppercase tracking-wider mb-4">Contact</h3>
-            <ul className="space-y-3">
-              {[
-                { icon: MapPin, text: 'EK ONKAR CITY, KHATAR, DIST. NAGPUR' },
-                { icon: Phone, text: '9646878282' },
-                { icon: Mail, text: 'fuelsupplement@gmail.com' },
-              ].map((item, i) => (
-                <li key={i} className="flex items-start gap-2.5">
-                  <item.icon size={14} className="text-primary mt-0.5 flex-shrink-0" />
-                  <span className="text-sm text-gray-400">{item.text}</span>
-                </li>
-              ))}
-            </ul>
+          {/* Newsletter / Contact */}
+          <div className="space-y-8">
+            <div>
+              <h4 className="text-white text-xs font-bold uppercase tracking-[0.2em] mb-6">Contact Us</h4>
+              <ul className="space-y-4">
+                {[
+                  { icon: MapPin, text: 'Ek Onkar City, Nagpur, Maharashtra' },
+                  { icon: Phone, text: '+91 96468 78282' },
+                  { icon: Mail, text: 'support@fuelsupplement.com' },
+                ].map((item, i) => (
+                  <li key={i} className="flex items-start gap-4 text-[13px]">
+                    <div className="w-8 h-8 rounded-lg bg-gray-800/50 flex items-center justify-center flex-shrink-0 text-primary">
+                      <item.icon size={14} />
+                    </div>
+                    <span className="leading-relaxed">{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
 
-        {/* Bottom */}
-        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row justify-between items-center gap-3">
-          <p className="text-xs text-gray-500">
-            © {new Date().getFullYear()} Fuel Supplements. All rights reserved.
-          </p>
-          <div className="flex items-center gap-3 text-xs text-gray-500">
-            <span className="px-2 py-0.5 bg-white/5 rounded">Visa</span>
-            <span className="px-2 py-0.5 bg-white/5 rounded">Mastercard</span>
-            <span className="px-2 py-0.5 bg-white/5 rounded">UPI</span>
+        {/* Bottom Bar */}
+        <div className="border-t border-white/5 pt-10 flex flex-col md:flex-row justify-between items-center gap-8">
+          <div className="flex items-center gap-2 text-[12px] text-gray-600">
+            <span>© {new Date().getFullYear()} Fuel Supplements.</span>
+            <span className="flex items-center gap-1.5 ml-2">
+              Made with <Heart size={12} className="text-red-500 fill-red-500" /> for Fitness.
+            </span>
+          </div>
+
+          <div className="flex items-center gap-6">
+            <div className="flex gap-3 grayscale opacity-30">
+              <span className="text-[10px] font-bold border border-white/20 px-2 py-1 rounded">VISA</span>
+              <span className="text-[10px] font-bold border border-white/20 px-2 py-1 rounded">MASTERCARD</span>
+              <span className="text-[10px] font-bold border border-white/20 px-2 py-1 rounded">UPI</span>
+            </div>
+            <div className="h-4 w-px bg-white/10 hidden md:block"></div>
+            <div className="flex gap-4 text-[12px]">
+              <a href="#" className="hover:text-white transition-colors">Privacy</a>
+              <a href="#" className="hover:text-white transition-colors">Terms</a>
+            </div>
           </div>
         </div>
       </div>

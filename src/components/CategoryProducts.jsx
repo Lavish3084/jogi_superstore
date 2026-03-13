@@ -138,89 +138,39 @@ const CategoryProducts = () => {
   return (
     <div className="min-h-screen bg-gray-50/50">
       {/* Hero Section */}
-      <section className="relative overflow-hidden pt-6 pb-20">
-        <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-transparent to-transparent -z-10" />
-        <div className="max-w-7xl mx-auto px-4">
+      <section className="relative overflow-hidden pt-12 pb-24">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent -z-10" />
+        <div className="max-w-4xl mx-auto px-4 text-center">
           <motion.div
             style={{ opacity: headerOpacity, scale: headerScale }}
-            className="flex flex-col md:flex-row items-center gap-8 md:gap-16 py-8"
+            className="space-y-6"
           >
-            {/* Left Content */}
-            <div className="flex-1 space-y-6 text-center md:text-left">
-              <motion.div
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gray-100 border border-gray-200 shadow-sm"
-              >
-                <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse" />
-                <span className="text-[10px] font-bold uppercase tracking-widest text-gray-600">Premium Collection</span>
-              </motion.div>
+            <motion.button
+              onClick={handleBack}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-gray-400 hover:text-primary transition-all mb-4 px-4 py-1.5 rounded-full bg-white/50 border border-gray-100 hover:border-primary/20 backdrop-blur-sm"
+            >
+              <ArrowLeft size={14} /> Back to Categories
+            </motion.button>
 
-              <div className="space-y-2">
-                <motion.button
-                  onClick={handleBack}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="flex items-center gap-2 text-xs font-semibold text-gray-500 hover:text-gray-900 transition-colors mb-4 mx-auto md:mx-0"
-                >
-                  <ArrowLeft size={14} /> Back to all Categories
-                </motion.button>
-                <motion.h1
-                  className="text-4xl md:text-6xl font-black text-gray-900 tracking-tight"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                >
-                  {category?.name || 'Category'}
-                </motion.h1>
-                <motion.p
-                  className="text-sm md:text-base text-gray-500 max-w-xl leading-relaxed"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                >
-                  {category?.description || `Explore our premium selection of ${category?.name?.toLowerCase() || 'supplements'} crafted to fuel your performance and wellness goals.`}
-                </motion.p>
-              </div>
-
-              <motion.div
-                className="flex flex-wrap justify-center md:justify-start gap-4 pt-2"
+            <div className="space-y-4">
+              <motion.h1
+                className="text-5xl md:text-7xl font-black text-gray-900 tracking-tight"
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
               >
-                {[
-                  { icon: Sparkles, text: 'Top Quality', color: 'text-amber-700 bg-amber-100/80' },
-                  { icon: TrendingUp, text: 'Best Value', color: 'text-green-700 bg-green-100/80' },
-                  { icon: Package, text: 'Safe Packing', color: 'text-blue-700 bg-blue-100/80' }
-                ].map((tag, i) => (
-                  <div key={i} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border border-white/50 shadow-sm ${tag.color}`}>
-                    <tag.icon size={12} />
-                    {tag.text}
-                  </div>
-                ))}
-              </motion.div>
+                {category?.name || 'Category'}
+              </motion.h1>
+              <motion.p
+                className="text-base md:text-lg text-gray-500 max-w-2xl mx-auto leading-relaxed"
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.1 }}
+              >
+                {category?.description || `Premium selection of ${category?.name?.toLowerCase() || 'supplements'} crafted for your goals.`}
+              </motion.p>
             </div>
-
-            {/* Right Visual */}
-            <motion.div
-              className="w-full md:w-1/3 aspect-square relative"
-              initial={{ opacity: 0, scale: 0.8, rotate: -5 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              transition={{ type: "spring", damping: 15 }}
-            >
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/10 to-transparent rounded-full blur-3xl -z-10" />
-              {category?.image ? (
-                <img
-                  src={category.image}
-                  alt={category.name}
-                  className="w-full h-full object-contain drop-shadow-2xl hover:scale-105 transition-transform duration-500"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center bg-white/50 backdrop-blur-xl border border-gray-100/50 rounded-full shadow-inner">
-                  <ShoppingBag size={80} className="text-gray-200" />
-                </div>
-              )}
-            </motion.div>
           </motion.div>
         </div>
       </section>
@@ -373,98 +323,86 @@ const CategoryProducts = () => {
                 >
                   <Link
                     to={`/products/${product.id}`}
-                    className={`group bg-white rounded-3xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-xl hover:border-gray-300 transition-all duration-500 block relative h-full flex flex-col ${isOutOfStock ? 'opacity-75' : ''}`}
+                    className={`group bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden hover:shadow-2xl hover:shadow-gray-200/50 hover:border-primary/20 transition-all duration-500 block relative h-full flex flex-col ${isOutOfStock ? 'opacity-75' : ''}`}
                   >
                     {/* Image Area */}
-                    <div className="relative bg-gray-50/80 p-6 flex items-center justify-center h-44 sm:h-52 overflow-hidden">
-                      {/* Brand Label Overlay */}
-                      {product.brand && (
-                        <div className="absolute top-3 right-3 z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <span className="bg-white/80 backdrop-blur-md text-[8px] font-black uppercase tracking-widest text-gray-400 border border-gray-100 px-2 py-1 rounded-lg">
-                            {product.brand}
-                          </span>
-                        </div>
-                      )}
-
-                      <img
-                        src={product.image}
-                        alt={product.name}
-                        className={`max-h-full object-contain group-hover:scale-110 transition-transform duration-700 ease-out ${isOutOfStock ? 'grayscale' : ''}`}
-                      />
-
-                      {/* Overlays */}
-                      {hasDiscount && !isOutOfStock && (
-                        <div className="absolute top-4 left-4 flex flex-col gap-1">
-                          <span className="bg-red-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg shadow-lg shadow-red-500/30">
-                            {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
-                          </span>
-                        </div>
-                      )}
-
-                      {isOutOfStock && (
-                        <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] flex items-center justify-center">
-                          <span className="bg-gray-900 text-white text-[10px] font-black px-3 py-1.5 rounded-xl uppercase tracking-widest shadow-xl">Sold Out</span>
-                        </div>
-                      )}
-
-                      {/* Quick View Hover State */}
-                      <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                        <div className="w-full py-2 bg-white/90 backdrop-blur-md rounded-xl text-center shadow-lg border border-gray-100">
-                          <span className="text-[10px] font-bold text-gray-800 uppercase tracking-widest flex items-center justify-center gap-1">
-                            View Details <ChevronRight size={12} />
-                          </span>
-                        </div>
+                    <div className="p-3 flex-shrink-0">
+                      <div className="relative aspect-square bg-gray-50/50 rounded-[1.5rem] flex items-center justify-center overflow-hidden group-hover:bg-gray-50 transition-colors duration-500">
+                        <img
+                          src={product.image}
+                          alt={product.name}
+                          className={`max-h-[80%] w-auto object-contain group-hover:scale-110 transition-transform duration-700 ease-out select-none ${isOutOfStock ? 'grayscale opacity-50' : ''}`}
+                        />
+                        {hasDiscount && !isOutOfStock && (
+                          <div className="absolute top-3 right-3">
+                            <span className="bg-red-500 text-white text-[9px] font-black px-2 py-1 rounded-lg shadow-lg shadow-red-500/20">
+                              -{Math.round(((product.price - product.discounted_price) / product.price) * 100)}%
+                            </span>
+                          </div>
+                        )}
+                        {isOutOfStock && (
+                          <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center">
+                            <span className="bg-gray-900 text-white text-[10px] font-black px-4 py-2 rounded-xl uppercase tracking-widest shadow-xl">Sold Out</span>
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {/* Content Area */}
-                    <div className="p-4 sm:p-5 flex flex-col flex-1 space-y-3">
+                    <div className="px-5 pb-5 pt-1 flex flex-col flex-1">
                       <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-2">
-                          {product.flavor && (
-                            <span className="text-[8px] font-bold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded-md uppercase tracking-wider">{product.flavor}</span>
+                        <div className="flex items-center gap-1.5 overflow-hidden">
+                          {product.brand && (
+                            <span className="text-[9px] font-black uppercase tracking-widest text-primary/40 truncate">{product.brand}</span>
                           )}
+                          <span className="w-1 h-1 rounded-full bg-gray-200 flex-shrink-0" />
                           {product.weight && (
-                            <span className="text-[8px] font-bold text-gray-400 border border-gray-200 px-1.5 py-0.5 rounded-md uppercase tracking-wider">{product.weight}</span>
+                            <span className="text-[9px] font-bold text-gray-400 whitespace-nowrap">{product.weight}</span>
                           )}
                         </div>
-                        <h3 className="text-sm font-bold text-gray-800 line-clamp-2 leading-tight h-10 group-hover:text-gray-900 transition-colors">
+                        <h3 className="text-sm font-bold text-gray-800 line-clamp-2 leading-tight group-hover:text-primary transition-colors">
                           {product.name}
                         </h3>
                       </div>
 
-                      <div className="flex items-center justify-between pt-2 border-t border-gray-50">
-                        <div className="flex flex-col">
-                          <span className="text-lg font-black text-gray-900">₹{displayPrice}</span>
-                          {hasDiscount && (
-                            <span className="text-xs text-gray-300 line-through">₹{product.price}</span>
-                          )}
+                      <div className="mt-4 pt-4 border-t border-gray-50 flex flex-col gap-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <span className="text-lg font-black text-gray-900 tracking-tight">₹{displayPrice}</span>
+                            {hasDiscount && (
+                              <span className="text-[10px] text-gray-300 line-through font-medium">₹{product.price}</span>
+                            )}
+                          </div>
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary/20" />
                         </div>
 
-                        {isOutOfStock ? (
-                          <div className="w-10 h-10 rounded-2xl bg-gray-50 flex items-center justify-center text-gray-300">
-                            <Package size={18} />
-                          </div>
-                        ) : cartItem ? (
-                          <div className="flex items-center bg-gray-900 rounded-2xl p-1 gap-1" onClick={(e) => e.preventDefault()}>
+                        <div className="w-full">
+                          {isOutOfStock ? (
+                            <div className="w-full h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-300 font-bold text-[10px] uppercase tracking-widest border border-gray-100">
+                              Out of Stock
+                            </div>
+                          ) : cartItem ? (
+                            <div className="flex items-center justify-between bg-gray-900 rounded-xl p-1 shadow-lg shadow-gray-200" onClick={(e) => e.preventDefault()}>
+                              <button
+                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'DECREASE_QUANTITY', payload: product.id }); }}
+                                className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition-colors text-lg font-bold"
+                              >−</button>
+                              <span className="text-xs font-black text-white">{cartItem.quantity}</span>
+                              <button
+                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'INCREASE_QUANTITY', payload: product.id }); }}
+                                className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition-colors text-lg font-bold"
+                              >+</button>
+                            </div>
+                          ) : (
                             <button
-                              onClick={(e) => { e.preventDefault(); dispatch({ type: 'DECREASE_QUANTITY', payload: product.id }); }}
-                              className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-xl transition-colors font-bold"
-                            >−</button>
-                            <span className="text-sm font-bold text-white w-4 text-center">{cartItem.quantity}</span>
-                            <button
-                              onClick={(e) => { e.preventDefault(); dispatch({ type: 'INCREASE_QUANTITY', payload: product.id }); }}
-                              className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-xl transition-colors font-bold"
-                            >+</button>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={(e) => { e.preventDefault(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
-                            className="w-10 h-10 bg-gray-900 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-gray-200 hover:bg-gray-800 hover:-translate-y-1 transition-all"
-                          >
-                            <ShoppingBag size={18} strokeWidth={2.5} />
-                          </button>
-                        )}
+                              onClick={(e) => { e.preventDefault(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
+                              className="w-full h-11 bg-gray-900 text-white rounded-xl flex items-center justify-center gap-2 shadow-md hover:bg-primary hover:shadow-primary/20 transition-all active:scale-95 group/btn"
+                            >
+                              <ShoppingBag size={16} className="group-hover/btn:scale-110 transition-transform" />
+                              <span className="text-xs font-bold uppercase tracking-wider">Buy Now</span>
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </Link>

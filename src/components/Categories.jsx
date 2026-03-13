@@ -7,9 +7,9 @@ import { supabase } from '../lib/supabase';
 
 // No default categories to avoid ID mismatch with Supabase UUIDs
 const defaultBanners = [
-  { id: 1, image: 'banner_supplements_1.png', title: 'Premium Supplements', description: 'Fuel your fitness journey with top-tier nutrition', buttonText: 'Shop Now' },
-  { id: 2, image: 'banner_supplements_2.png', title: 'Fuel Your Gains', description: 'Exclusive deals on mass gainers and proteins', buttonText: 'View Offers' },
-  { id: 3, image: 'banner_supplements_3.png', title: 'Health & Wellness', description: 'Vitamins, Fish Oils, and Green Superfoods', buttonText: 'Explore' }
+  { id: 1, image: 'banner_protein_1.png', title: 'Premium Supplements', description: 'Fuel your fitness journey with top-tier nutrition', buttonText: 'Shop Now' },
+  { id: 2, image: 'banner_preworkout_2.png', title: 'Fuel Your Gains', description: 'Exclusive deals on mass gainers and proteins', buttonText: 'View Offers' },
+  { id: 3, image: 'banner_vitamins_3.png', title: 'Health & Wellness', description: 'Vitamins, Fish Oils, and Green Superfoods', buttonText: 'Explore' }
 ];
 
 const Categories = () => {
@@ -180,11 +180,11 @@ const Categories = () => {
                   to={`/category/${category.id}`}
                   className="group flex flex-col items-center"
                 >
-                  <div className="w-full aspect-square max-w-[110px] bg-white rounded-2xl border border-gray-100 p-3 flex items-center justify-center shadow-sm group-hover:shadow-md group-hover:border-gray-900 group-hover:-translate-y-1 transition-all duration-300">
+                  <div className="w-full aspect-square max-w-[110px] bg-white rounded-2xl overflow-hidden flex items-center justify-center group-hover:shadow-xl group-hover:-translate-y-1.5 transition-all duration-500">
                     <img
                       src={category.image}
                       alt={category.name}
-                      className="w-full h-full object-contain group-hover:scale-110 transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
                     />
                   </div>
                   <p className="text-[11px] sm:text-xs font-semibold text-gray-600 group-hover:text-primary text-center mt-2 transition-colors line-clamp-2">

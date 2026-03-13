@@ -20,9 +20,10 @@ import AdminLayout from './components/Admin/AdminLayout';
 import ProductList from './components/Admin/ProductList';
 import ProductForm from './components/Admin/ProductForm';
 import AdminOrders from './components/Admin/AdminOrders';
+import BannerManagement from './components/Admin/BannerManagement';
 
 const ADMIN_EMAIL = 'lprabh096@gmail.com';
-const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com','sujalchopra092@gmail.com'];
+const ADMIN_EMAILS = ['lprabh096@gmail.com', 'lunayachprateek@gmail.com', 'sujalchopra092@gmail.com'];
 
 const AdminGuard = ({ children }) => {
   const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -106,6 +107,7 @@ const App = () => {
                     <Route path="products/new" element={<ProductForm />} />
                     <Route path="products/:id/edit" element={<ProductForm />} />
                     <Route path="orders" element={<AdminOrders />} />
+                    <Route path="banners" element={<BannerManagement />} />
                   </Route>
                 </>
               )}
