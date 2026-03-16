@@ -322,7 +322,7 @@ const CategoryProducts = () => {
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex flex-col items-end">
               <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Results</span>
-              <span className="text-sm font-bold text-gray-900">{filteredAndSortedProducts.length} items found</span>
+              <span className="text-sm font-bold text-gray-900">{groupedProducts.length} items found</span>
             </div>
             {(selectedBrand !== 'all' || sortBy !== 'default' || showInStockOnly) && (
               <button
