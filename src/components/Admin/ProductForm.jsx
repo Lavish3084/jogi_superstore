@@ -171,12 +171,15 @@ const ProductForm = () => {
 
             // In Edit Mode, we need to handle updates and potential deletions
             if (isEditMode) {
-                // 1. Fetch current variant IDs in DB for this group to handle deletions
-                // Actually, a simpler approach for now: 
-                // Just upsert everything. The 'id' field handles conflict/update.
+                // Strip out null IDs so Supabase can generate new ones for new variants in the group
+                const dataToUpsert = batchData.map(v => {
+                    const { id, ...rest } = v;
+                    return id ? v : rest;
+                });
+
                 const { error: upsertError } = await supabase
                     .from('products')
-                    .upsert(batchData, { onConflict: 'id' });
+                    .upsert(dataToUpsert, { onConflict: 'id' });
                 
                 if (upsertError) throw upsertError;
 
