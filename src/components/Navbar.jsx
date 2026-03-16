@@ -36,8 +36,32 @@ const Navbar = ({ setIsAuthenticated }) => {
           .select('*')
           .ilike('name', `%${searchQuery}%`);
         if (error) { console.error("Supabase search error:", error); return; }
-        setSearchResults(data || []);
-        setShowResults((data || []).length > 0);
+        
+        // Grouping logic for search results
+        const groups = {};
+        (data || []).forEach(p => {
+          const key = `${p.brand?.toLowerCase() || 'no-brand'}-${p.name?.toLowerCase()}`;
+          if (!groups[key]) {
+            groups[key] = {
+              id: p.id,
+              name: p.name,
+              brand: p.brand,
+              variants: []
+            };
+          }
+          groups[key].variants.push(p);
+        });
+
+        const groupedResults = Object.values(groups).map(group => ({
+          ...group,
+          variants: group.variants.sort((a, b) => {
+            const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+            return getNum(a.weight) - getNum(b.weight);
+          })
+        }));
+
+        setSearchResults(groupedResults);
+        setShowResults(groupedResults.length > 0);
       } catch (error) {
         console.error("Error fetching search results:", error);
       }
@@ -192,28 +216,38 @@ const Navbar = ({ setIsAuthenticated }) => {
                 <button onClick={() => setShowResults(false)} className="text-xs text-primary font-semibold hover:underline">Close</button>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-                {searchResults.map((product) => (
-                  <div key={product.id}
-                    className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all cursor-pointer"
-                    onClick={() => { navigate(`/products/${product.id}`); setShowResults(false); setSearchQuery(''); }}
-                  >
-                    <div className="bg-gray-50 p-3 h-28 flex items-center justify-center">
-                      <img src={product.image} alt={product.name} className="max-h-full object-contain group-hover:scale-105 transition-transform" />
-                    </div>
-                    <div className="p-3">
-                      <h4 className="text-xs font-semibold text-gray-800 line-clamp-2 mb-1">{product.name}</h4>
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-gray-900">₹{product.discounted_price || product.price}</span>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
-                          className="w-7 h-7 bg-primary/10 hover:bg-primary hover:text-white text-primary rounded-lg flex items-center justify-center transition-colors"
-                        >
-                          <ShoppingCart size={12} />
-                        </button>
+                {searchResults.map((group) => {
+                  const product = group.variants[0]; // Display the first variant
+                  const displayPrice = product.discounted_price || product.price;
+                  return (
+                    <div key={group.id}
+                      className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg hover:border-primary/20 transition-all cursor-pointer flex flex-col"
+                      onClick={() => { navigate(`/products/${product.id}`); setShowResults(false); setSearchQuery(''); }}
+                    >
+                      <div className="bg-gray-50 p-3 h-28 flex items-center justify-center">
+                        <img src={product.image} alt={product.name} className="max-h-full object-contain group-hover:scale-105 transition-transform" />
+                      </div>
+                      <div className="p-3 flex-grow flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between gap-1 mb-0.5">
+                            <span className="text-[8px] font-bold text-primary/40 uppercase truncate">{product.brand}</span>
+                            <span className="text-[8px] font-bold text-gray-400">{group.variants.length > 1 ? `${group.variants.length} Variants` : product.weight}</span>
+                          </div>
+                          <h4 className="text-[10px] font-semibold text-gray-800 line-clamp-2 leading-tight mb-2">{product.name}</h4>
+                        </div>
+                        <div className="flex items-center justify-between">
+                          <span className="text-sm font-bold text-gray-900">₹{displayPrice}</span>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
+                            className="w-7 h-7 bg-primary/10 hover:bg-primary hover:text-white text-primary rounded-lg flex items-center justify-center transition-colors"
+                          >
+                            <ShoppingCart size={12} />
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

@@ -148,10 +148,12 @@ const AdminOrders = () => {
                                                     {order.order_items?.map((item) => (
                                                         <div key={item.id} className="flex justify-between items-center bg-white rounded-lg px-3 py-2 border border-gray-100">
                                                             <div className="flex items-center gap-2">
-                                                                <span className="w-6 h-6 bg-primary/10 rounded-md flex items-center justify-center text-[10px] font-bold text-primary">
-                                                                    {item.quantity}x
-                                                                </span>
-                                                                <span className="text-sm text-gray-700">{item.product_name}</span>
+                                                                <div className="flex flex-col">
+                                                                    <span className="text-sm text-gray-700">{item.product_name}</span>
+                                                                    <span className="text-[10px] text-gray-400">
+                                                                        {item.weight}{item.weight && item.flavour ? ' • ' : ''}{item.flavour}
+                                                                    </span>
+                                                                </div>
                                                             </div>
                                                             <span className="text-sm font-medium text-gray-600">₹{item.price * item.quantity}</span>
                                                         </div>

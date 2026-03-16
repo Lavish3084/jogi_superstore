@@ -4,6 +4,7 @@ import { useCart } from '../context/CartContext';
 import { supabase } from '../lib/supabase';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import ProductCard from './ProductCard';
 
 const Products = () => {
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -71,22 +72,56 @@ const Products = () => {
       result = result.filter(p => p.stock > 0);
     }
 
-    // Sort
+    // Grouping logic: brand + name
+    const groups = {};
+    result.forEach(p => {
+      const key = `${p.brand?.toLowerCase() || 'no-brand'}-${p.name?.toLowerCase()}`;
+      if (!groups[key]) {
+        groups[key] = {
+          id: p.id,
+          name: p.name,
+          brand: p.brand,
+          category_id: p.category_id,
+          variants: []
+        };
+      }
+      groups[key].variants.push(p);
+    });
+
+    // Sort variants within each group by weight (numeric)
+    Object.values(groups).forEach(group => {
+      group.variants.sort((a, b) => {
+        const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+        return getNum(a.weight) - getNum(b.weight);
+      });
+    });
+
+    let finalGroups = Object.values(groups);
+
+    // Sort Groups
     switch (sortBy) {
       case 'price_low':
-        result.sort((a, b) => (a.discounted_price || a.price) - (b.discounted_price || b.price));
+        finalGroups.sort((a, b) => {
+          const priceA = a.variants[0].discounted_price || a.variants[0].price;
+          const priceB = b.variants[0].discounted_price || b.variants[0].price;
+          return priceA - priceB;
+        });
         break;
       case 'price_high':
-        result.sort((a, b) => (b.discounted_price || b.price) - (a.discounted_price || a.price));
+        finalGroups.sort((a, b) => {
+          const priceA = a.variants[0].discounted_price || a.variants[0].price;
+          const priceB = b.variants[0].discounted_price || b.variants[0].price;
+          return priceB - priceA;
+        });
         break;
       case 'newest':
-        result.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        finalGroups.sort((a, b) => new Date(b.variants[0].created_at) - new Date(a.variants[0].created_at));
         break;
       default:
         break;
     }
 
-    return result;
+    return finalGroups;
   }, [products, searchQuery, selectedCategory, selectedBrand, showInStockOnly, sortBy]);
 
   const getCartItem = (productId) => state.items.find(item => item.id === productId);
@@ -256,95 +291,17 @@ const Products = () => {
         </div>
 
         {/* Grid */}
-        <motion.div layout className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
+        <motion.div layout className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
           <AnimatePresence mode="popLayout">
-            {filteredAndSortedProducts.map((product, i) => {
-              const cartItem = getCartItem(product.id);
-              const displayPrice = product.discounted_price || product.price;
-              const hasDiscount = product.discounted_price && product.discounted_price < product.price;
-              const isOutOfStock = product.stock <= 0;
-
-              return (
-                <motion.div
-                  layout
-                  key={product.id}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  transition={{ duration: 0.2 }}
-                  className={`group bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-xl hover:border-gray-300 cursor-pointer transition-all duration-300 ${isOutOfStock ? 'opacity-75 grayscale-[0.5]' : ''}`}
-                  onClick={() => navigate(`/products/${product.id}`)}
-                >
-                  {/* Image */}
-                  <div className="relative bg-gray-50/80 p-4 flex items-center justify-center h-36 sm:h-40">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      className="max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                    />
-                    {hasDiscount && !isOutOfStock && (
-                      <span className="absolute top-2 left-2 bg-red-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-md">
-                        {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
-                      </span>
-                    )}
-                    {isOutOfStock && (
-                      <div className="absolute inset-0 bg-white/40 backdrop-blur-[1px] flex items-center justify-center">
-                        <span className="bg-gray-800 text-white text-[10px] font-bold px-2 py-1 rounded-lg uppercase tracking-wider">Out of Stock</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Info */}
-                  <div className="p-3 space-y-1.5">
-                    <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 leading-tight h-8 sm:h-10">{product.name}</h3>
-                    <div className="flex items-center justify-between">
-                      {product.weight && <p className="text-[10px] text-gray-400">{product.weight}</p>}
-                      {product.brand && <p className="text-[10px] font-bold text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded-md uppercase tracking-wider">{product.brand}</p>}
-                    </div>
-                    <div className="flex items-center justify-between pt-1">
-                      <div>
-                        <span className="text-sm font-bold text-gray-900">₹{displayPrice}</span>
-                        {hasDiscount && (
-                          <span className="text-[10px] text-gray-400 line-through ml-1">₹{product.price}</span>
-                        )}
-                      </div>
-                      {isOutOfStock ? (
-                        <button
-                          disabled
-                          className="px-3 py-1.5 text-[11px] font-bold text-gray-400 bg-gray-100 rounded-lg cursor-not-allowed"
-                        >
-                          SOLD
-                        </button>
-                      ) : cartItem ? (
-                        <div
-                          className="flex items-center bg-primary/5 border border-primary/20 rounded-lg overflow-hidden"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            onClick={() => dispatch({ type: 'DECREASE_QUANTITY', payload: product.id })}
-                            className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
-                          >−</button>
-                          <span className="w-6 h-7 flex items-center justify-center text-xs font-bold text-primary bg-white border-x border-primary/10">
-                            {cartItem.quantity}
-                          </span>
-                          <button
-                            onClick={() => dispatch({ type: 'INCREASE_QUANTITY', payload: product.id })}
-                            className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
-                          >+</button>
-                        </div>
-                      ) : (
-                        <button
-                          onClick={(e) => { e.stopPropagation(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
-                          className="px-3 py-1.5 text-[11px] font-bold text-white bg-gray-900 rounded-lg shadow-md shadow-gray-200 hover:bg-gray-800 transition-all"
-                        >
-                          ADD
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </motion.div>
-              );
-            })}
+            {filteredAndSortedProducts.map((group, i) => (
+              <ProductCard
+                key={group.id}
+                group={group}
+                index={i}
+                useCart={useCart}
+                navigate={navigate}
+              />
+            ))}
           </AnimatePresence>
         </motion.div>
 

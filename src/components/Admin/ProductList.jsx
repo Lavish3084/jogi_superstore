@@ -80,7 +80,13 @@ const ProductList = () => {
                     <h2 className="text-2xl font-bold text-gray-800">Products</h2>
                     <p className="text-sm text-gray-400 mt-0.5">{products.length} total products</p>
                 </div>
-
+                <Link
+                    to="/admin/products/new"
+                    className="flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 text-white rounded-xl hover:bg-gray-800 transition-all font-bold text-sm shadow-lg shadow-gray-200"
+                >
+                    <Plus size={18} />
+                    <span>Add Product</span>
+                </Link>
             </div>
 
             {/* Search */}
@@ -105,61 +111,98 @@ const ProductList = () => {
                     <p className="text-xs text-gray-400 mt-1">Try a different search term</p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredProducts.map((product) => (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {/* Group products by brand and name */}
+                    {Object.values(filteredProducts.reduce((acc, p) => {
+                        const key = `${p.brand?.toLowerCase() || 'no-brand'}-${p.name?.toLowerCase()}`;
+                        if (!acc[key]) acc[key] = { ...p, variants: [] };
+                        acc[key].variants.push(p);
+                        return acc;
+                    }, {})).map((group) => (
                         <div
-                            key={product.id}
-                            className={`bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 group ${deletingId === product.id ? 'opacity-50 scale-95' : ''
+                            key={group.id}
+                            className={`bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300 group ${deletingId === group.id ? 'opacity-50 scale-95' : ''
                                 }`}
                         >
                             {/* Image */}
-                            <div className="relative h-40 bg-gray-50 flex items-center justify-center p-4">
-                                {product.image ? (
-                                    <img src={product.image} alt={product.name} className="h-full object-contain group-hover:scale-105 transition-transform duration-300" />
+                            <div className="relative h-48 bg-gray-50 flex items-center justify-center p-6">
+                                {group.image ? (
+                                    <img src={group.image} alt={group.name} className="h-full object-contain group-hover:scale-105 transition-transform duration-300" />
                                 ) : (
                                     <Package size={32} className="text-gray-200" />
                                 )}
                                 {/* Category Badge */}
-                                <span className="absolute top-3 left-3 px-2.5 py-0.5 bg-white/90 backdrop-blur-sm text-[11px] font-semibold text-gray-600 rounded-lg border border-gray-200/50 shadow-sm">
-                                    {product.categories?.name || 'Uncategorized'}
+                                <span className="absolute top-3 left-3 px-2.5 py-1 bg-white/90 backdrop-blur-sm text-[10px] font-bold text-gray-600 rounded-lg border border-gray-100 shadow-sm uppercase tracking-wider">
+                                    {group.categories?.name || 'Uncategorized'}
                                 </span>
+                                {group.variants.length > 1 && (
+                                    <span className="absolute top-3 right-3 px-2.5 py-1 bg-primary text-white text-[10px] font-bold rounded-lg shadow-lg shadow-primary/20 uppercase tracking-wider">
+                                        {group.variants.length} Variants
+                                    </span>
+                                )}
                             </div>
 
                             {/* Info */}
-                            <div className="p-4">
-                                <h3 className="font-semibold text-gray-800 text-sm line-clamp-1">{product.name}</h3>
-                                <div className="flex items-center gap-2 mt-2">
-                                    <span className="text-lg font-bold text-gray-900">₹{product.discounted_price || product.price}</span>
-                                    {product.discounted_price && product.discounted_price < product.price && (
-                                        <span className="text-xs text-gray-400 line-through">₹{product.price}</span>
-                                    )}
+                            <div className="p-5">
+                                <div className="mb-3">
+                                    <span className="text-[10px] font-bold text-primary uppercase tracking-widest">{group.brand || 'No Brand'}</span>
+                                    <h3 className="font-bold text-gray-900 text-base line-clamp-1">{group.name}</h3>
+                                </div>
+                                
+                                {/* Variant Summary */}
+                                <div className="flex flex-wrap gap-1.5 mb-4">
+                                    {group.variants.sort((a,b) => {
+                                        const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+                                        return getNum(a.weight) - getNum(b.weight);
+                                    }).map(v => (
+                                        <div key={v.id} className="flex items-center gap-1.5 bg-gray-50 border border-gray-100 px-2 py-1 rounded-lg">
+                                            <span className="text-[10px] font-bold text-gray-700">{v.weight || 'Default'}</span>
+                                            <span className="w-1 h-1 rounded-full bg-gray-300" />
+                                            <span className="text-[10px] font-bold text-gray-500">₹{v.discounted_price || v.price}</span>
+                                        </div>
+                                    ))}
                                 </div>
 
-                                <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-                                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-semibold ${product.stock > 10 ? 'bg-green-50 text-green-600' :
-                                        product.stock > 0 ? 'bg-amber-50 text-amber-600' :
-                                            'bg-red-50 text-red-600'
-                                        }`}>
-                                        <span className={`w-1.5 h-1.5 rounded-full ${product.stock > 10 ? 'bg-green-500' :
-                                            product.stock > 0 ? 'bg-amber-500' :
-                                                'bg-red-500'
-                                            }`} />
-                                        {product.stock} in stock
-                                    </span>
+                                <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">Total Stock</span>
+                                        <span className={`text-sm font-bold ${group.variants.reduce((sum, v) => sum + v.stock, 0) > 0 ? 'text-green-600' : 'text-red-500'}`}>
+                                            {group.variants.reduce((sum, v) => sum + v.stock, 0)} Units
+                                        </span>
+                                    </div>
 
-                                    <div className="flex items-center gap-1">
-                                        <Link
-                                            to={`/admin/products/${product.id}/edit`}
-                                            className="w-8 h-8 flex items-center justify-center text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-                                        >
-                                            <Edit size={15} />
-                                        </Link>
-                                        <button
-                                            onClick={() => handleDelete(product.id)}
-                                            className="w-8 h-8 flex items-center justify-center text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                        >
-                                            <Trash2 size={15} />
-                                        </button>
+                                    <div className="flex items-center gap-2">
+                                        {group.variants.length === 1 ? (
+                                            <div className="flex items-center gap-1">
+                                                <Link
+                                                    to={`/admin/products/${group.id}/edit`}
+                                                    className="w-9 h-9 flex items-center justify-center text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-xl transition-all"
+                                                >
+                                                    <Edit size={16} />
+                                                </Link>
+                                                <button
+                                                    onClick={() => handleDelete(group.id)}
+                                                    className="w-9 h-9 flex items-center justify-center text-red-500 bg-red-50 hover:bg-red-100 rounded-xl transition-all"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </div>
+                                        ) : (
+                                            <div className="flex flex-col items-end gap-1">
+                                                <span className="text-[9px] font-bold text-gray-400 uppercase mb-1">Manage Variants</span>
+                                                <div className="flex flex-wrap justify-end gap-1">
+                                                    {group.variants.map(v => (
+                                                        <Link
+                                                            key={v.id}
+                                                            to={`/admin/products/${v.id}/edit`}
+                                                            className="px-2 py-1 text-[9px] font-bold text-blue-600 bg-blue-50 hover:bg-blue-100 rounded-lg border border-blue-100 transition-all"
+                                                        >
+                                                            Edit {v.weight}
+                                                        </Link>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>

@@ -88,7 +88,9 @@ const OrderConfirmation = () => {
                   <img src={item.image} alt={item.name} className="w-12 h-12 object-contain bg-white rounded-lg p-1" />
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-semibold text-gray-700 line-clamp-1">{item.name}</p>
-                    <p className="text-[10px] text-gray-400">{item.weight} • Qty: {item.quantity}</p>
+                    <p className="text-[10px] text-gray-400">
+                      {item.weight}{item.weight && item.flavour ? ' • ' : ''}{item.flavour} • Qty: {item.quantity}
+                    </p>
                   </div>
                   <span className="text-xs font-bold text-gray-700">₹{(item.discounted_price || item.price) * item.quantity}</span>
                 </div>

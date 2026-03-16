@@ -132,6 +132,7 @@ const Cart = () => {
         quantity: item.quantity,
         price: item.discounted_price || item.price,
         weight: item.weight || '',
+        flavour: item.flavour || '',
       }));
 
       const { error: itemsError } = await supabase
@@ -295,7 +296,11 @@ const Cart = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold text-sm text-gray-800 line-clamp-1">{item.name}</h3>
-                      <p className="text-xs text-gray-400 mt-0.5">{item.weight}</p>
+                      <div className="flex items-center gap-2 mt-0.5">
+                        {item.weight && <p className="text-xs text-gray-400">{item.weight}</p>}
+                        {item.weight && item.flavour && <span className="w-1 h-1 rounded-full bg-gray-200" />}
+                        {item.flavour && <p className="text-xs text-gray-400">{item.flavour}</p>}
+                      </div>
                       <div className="flex justify-between items-center mt-2">
                         <span className="font-bold text-gray-900">₹{(item.discounted_price || item.price) * item.quantity}</span>
                         <div className="flex items-center bg-primary/5 border border-primary/20 rounded-xl overflow-hidden">

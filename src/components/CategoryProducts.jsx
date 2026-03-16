@@ -6,6 +6,7 @@ import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import { supabase } from '../lib/supabase';
 import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
 import { ShoppingBag, TrendingUp, Sparkles, Filter, ChevronRight } from 'lucide-react';
+import ProductCard from './ProductCard';
 
 const CategoryProducts = () => {
   const { id } = useParams();
@@ -75,7 +76,7 @@ const CategoryProducts = () => {
     return ['all', ...Array.from(uniqueBrands)];
   }, [products]);
 
-  const filteredAndSortedProducts = React.useMemo(() => {
+  const groupedProducts = React.useMemo(() => {
     let result = [...products];
 
     // Filter by Brand
@@ -88,22 +89,56 @@ const CategoryProducts = () => {
       result = result.filter(p => p.stock > 0);
     }
 
-    // Sort
+    // Grouping logic: brand + name
+    const groups = {};
+    result.forEach(p => {
+      const key = `${p.brand?.toLowerCase() || 'no-brand'}-${p.name?.toLowerCase()}`;
+      if (!groups[key]) {
+        groups[key] = {
+          id: p.id,
+          name: p.name,
+          brand: p.brand,
+          category_id: p.category_id,
+          variants: []
+        };
+      }
+      groups[key].variants.push(p);
+    });
+
+    // Sort variants within each group by weight (numeric)
+    Object.values(groups).forEach(group => {
+      group.variants.sort((a, b) => {
+        const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+        return getNum(a.weight) - getNum(b.weight);
+      });
+    });
+
+    let finalGroups = Object.values(groups);
+
+    // Sort Groups
     switch (sortBy) {
       case 'price_low':
-        result.sort((a, b) => (a.discounted_price || a.price) - (b.discounted_price || b.price));
+        finalGroups.sort((a, b) => {
+          const priceA = a.variants[0].discounted_price || a.variants[0].price;
+          const priceB = b.variants[0].discounted_price || b.variants[0].price;
+          return priceA - priceB;
+        });
         break;
       case 'price_high':
-        result.sort((a, b) => (b.discounted_price || b.price) - (a.discounted_price || a.price));
+        finalGroups.sort((a, b) => {
+          const priceA = a.variants[0].discounted_price || a.variants[0].price;
+          const priceB = b.variants[0].discounted_price || b.variants[0].price;
+          return priceB - priceA;
+        });
         break;
       case 'newest':
-        result.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+        finalGroups.sort((a, b) => new Date(b.variants[0].created_at) - new Date(a.variants[0].created_at));
         break;
       default:
         break;
     }
 
-    return result;
+    return finalGroups;
   }, [products, selectedBrand, showInStockOnly, sortBy]);
 
   const getCartItem = (productId) => state.items.find(item => item.id === productId);
@@ -303,117 +338,22 @@ const CategoryProducts = () => {
         {/* Grid */}
         <motion.div
           layout
-          className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 sm:gap-6"
+          className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6"
         >
           <AnimatePresence mode="popLayout">
-            {filteredAndSortedProducts.map((product, i) => {
-              const cartItem = getCartItem(product.id);
-              const displayPrice = product.discounted_price || product.price;
-              const hasDiscount = product.discounted_price && product.discounted_price < product.price;
-              const isOutOfStock = product.stock <= 0;
-
-              return (
-                <motion.div
-                  layout
-                  key={product.id}
-                  initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.9, y: 10 }}
-                  transition={{ duration: 0.3, delay: i * 0.05 }}
-                >
-                  <Link
-                    to={`/products/${product.id}`}
-                    className={`group bg-white rounded-[2rem] border border-gray-100 shadow-sm overflow-hidden hover:shadow-2xl hover:shadow-gray-200/50 hover:border-primary/20 transition-all duration-500 block relative h-full flex flex-col ${isOutOfStock ? 'opacity-75' : ''}`}
-                  >
-                    {/* Image Area */}
-                    <div className="p-3 flex-shrink-0">
-                      <div className="relative aspect-square bg-gray-50/50 rounded-[1.5rem] flex items-center justify-center overflow-hidden group-hover:bg-gray-50 transition-colors duration-500">
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                          className={`max-h-[80%] w-auto object-contain group-hover:scale-110 transition-transform duration-700 ease-out select-none ${isOutOfStock ? 'grayscale opacity-50' : ''}`}
-                        />
-                        {hasDiscount && !isOutOfStock && (
-                          <div className="absolute top-3 right-3">
-                            <span className="bg-red-500 text-white text-[9px] font-black px-2 py-1 rounded-lg shadow-lg shadow-red-500/20">
-                              -{Math.round(((product.price - product.discounted_price) / product.price) * 100)}%
-                            </span>
-                          </div>
-                        )}
-                        {isOutOfStock && (
-                          <div className="absolute inset-0 bg-white/40 backdrop-blur-[2px] flex items-center justify-center">
-                            <span className="bg-gray-900 text-white text-[10px] font-black px-4 py-2 rounded-xl uppercase tracking-widest shadow-xl">Sold Out</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Content Area */}
-                    <div className="px-5 pb-5 pt-1 flex flex-col flex-1">
-                      <div className="flex-1 space-y-2">
-                        <div className="flex items-center gap-1.5 overflow-hidden">
-                          {product.brand && (
-                            <span className="text-[9px] font-black uppercase tracking-widest text-primary/40 truncate">{product.brand}</span>
-                          )}
-                          <span className="w-1 h-1 rounded-full bg-gray-200 flex-shrink-0" />
-                          {product.weight && (
-                            <span className="text-[9px] font-bold text-gray-400 whitespace-nowrap">{product.weight}</span>
-                          )}
-                        </div>
-                        <h3 className="text-sm font-bold text-gray-800 line-clamp-2 leading-tight group-hover:text-primary transition-colors">
-                          {product.name}
-                        </h3>
-                      </div>
-
-                      <div className="mt-4 pt-4 border-t border-gray-50 flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex flex-col">
-                            <span className="text-lg font-black text-gray-900 tracking-tight">₹{displayPrice}</span>
-                            {hasDiscount && (
-                              <span className="text-[10px] text-gray-300 line-through font-medium">₹{product.price}</span>
-                            )}
-                          </div>
-                          <div className="w-1.5 h-1.5 rounded-full bg-primary/20" />
-                        </div>
-
-                        <div className="w-full">
-                          {isOutOfStock ? (
-                            <div className="w-full h-10 rounded-xl bg-gray-50 flex items-center justify-center text-gray-300 font-bold text-[10px] uppercase tracking-widest border border-gray-100">
-                              Out of Stock
-                            </div>
-                          ) : cartItem ? (
-                            <div className="flex items-center justify-between bg-gray-900 rounded-xl p-1 shadow-lg shadow-gray-200" onClick={(e) => e.preventDefault()}>
-                              <button
-                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'DECREASE_QUANTITY', payload: product.id }); }}
-                                className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition-colors text-lg font-bold"
-                              >−</button>
-                              <span className="text-xs font-black text-white">{cartItem.quantity}</span>
-                              <button
-                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'INCREASE_QUANTITY', payload: product.id }); }}
-                                className="w-8 h-8 flex items-center justify-center text-white hover:bg-white/10 rounded-lg transition-colors text-lg font-bold"
-                              >+</button>
-                            </div>
-                          ) : (
-                            <button
-                              onClick={(e) => { e.preventDefault(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
-                              className="w-full h-11 bg-gray-900 text-white rounded-xl flex items-center justify-center gap-2 shadow-md hover:bg-primary hover:shadow-primary/20 transition-all active:scale-95 group/btn"
-                            >
-                              <ShoppingBag size={16} className="group-hover/btn:scale-110 transition-transform" />
-                              <span className="text-xs font-bold uppercase tracking-wider">Buy Now</span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </Link>
-                </motion.div>
-              );
-            })}
+            {groupedProducts.map((group, i) => (
+              <ProductCard
+                key={group.id}
+                group={group}
+                index={i}
+                useCart={useCart}
+              />
+            ))}
           </AnimatePresence>
         </motion.div>
 
         {/* Empty State */}
-        {filteredAndSortedProducts.length === 0 && (
+        {groupedProducts.length === 0 && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -439,6 +379,5 @@ const CategoryProducts = () => {
     </div>
   );
 };
-
 
 export default CategoryProducts;

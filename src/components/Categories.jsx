@@ -4,6 +4,7 @@ import { ChevronRight, ShoppingBag, Sparkles, TrendingUp } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import { supabase } from '../lib/supabase';
+import ProductCard from './ProductCard';
 
 // No default categories to avoid ID mismatch with Supabase UUIDs
 const defaultBanners = [
@@ -54,11 +55,35 @@ const Categories = () => {
           .select('*');
 
         if (productsData?.length > 0) {
+          // Grouping function
+          const groupProducts = (prods) => {
+            const groups = {};
+            prods.forEach(p => {
+              const key = `${p.brand?.toLowerCase() || 'no-brand'}-${p.name?.toLowerCase()}`;
+              if (!groups[key]) {
+                groups[key] = {
+                  id: p.id,
+                  name: p.name,
+                  brand: p.brand,
+                  category_id: p.category_id,
+                  variants: []
+                };
+              }
+              groups[key].variants.push(p);
+            });
+            return Object.values(groups).map(group => ({
+              ...group,
+              variants: group.variants.sort((a, b) => {
+                const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+                return getNum(a.weight) - getNum(b.weight);
+              })
+            }));
+          };
+
           const productsByCategory = {};
-          productsData.forEach(product => {
-            const categoryId = product.category_id;
-            if (!productsByCategory[categoryId]) productsByCategory[categoryId] = [];
-            productsByCategory[categoryId].push(product);
+          categoriesData.forEach(cat => {
+            const catProds = productsData.filter(p => p.category_id === cat.id);
+            productsByCategory[cat.id] = groupProducts(catProds);
           });
           setProducts(productsByCategory);
         }
@@ -74,9 +99,9 @@ const Categories = () => {
 
   useEffect(() => {
     if (searchQuery) {
-      const allProducts = Object.values(products).flat();
-      const filtered = allProducts.filter(product =>
-        product.name.toLowerCase().includes(searchQuery.toLowerCase())
+      const allGroups = Object.values(products).flat();
+      const filtered = allGroups.filter(group =>
+        group.variants.some(v => v.name.toLowerCase().includes(searchQuery.toLowerCase()))
       );
       setFilteredProducts(filtered);
     } else {
@@ -217,76 +242,15 @@ const Categories = () => {
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-                  {sectionProducts.map((product) => {
-                    const cartItem = getCartItem(product.id);
-                    const displayPrice = product.discounted_price || product.price;
-                    const hasDiscount = product.discounted_price && product.discounted_price < product.price;
-
-                    return (
-                      <Link
-                        key={product.id}
-                        to={`/products/${product.id}`}
-                        className="group bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg hover:border-gray-300 transition-all duration-300"
-                      >
-                        {/* Image */}
-                        <div className="relative bg-gray-50/80 p-3 flex items-center justify-center h-32 sm:h-36">
-                          <img
-                            src={product.image}
-                            alt={product.name}
-                            className="max-h-full object-contain group-hover:scale-105 transition-transform duration-300"
-                          />
-                          {hasDiscount && (
-                            <span className="absolute top-2 left-2 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md">
-                              {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
-                            </span>
-                          )}
-                        </div>
-
-                        {/* Info */}
-                        <div className="p-3 space-y-1.5">
-                          <h3 className="text-xs sm:text-sm font-semibold text-gray-800 line-clamp-2 leading-tight">{product.name}</h3>
-                          <p className="text-[10px] text-gray-400">{product.weight}</p>
-                          <div className="flex items-center justify-between pt-1">
-                            <div>
-                              <span className="text-sm font-bold text-gray-900">₹{displayPrice}</span>
-                              {hasDiscount && (
-                                <span className="text-[10px] text-gray-400 line-through ml-1">₹{product.price}</span>
-                              )}
-                            </div>
-                            {cartItem ? (
-                              <div
-                                className="flex items-center bg-primary/5 border border-primary/20 rounded-lg overflow-hidden"
-                                onClick={(e) => e.preventDefault()}
-                              >
-                                <button
-                                  onClick={(e) => { e.preventDefault(); dispatch({ type: 'DECREASE_QUANTITY', payload: product.id }); }}
-                                  className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
-                                >
-                                  −
-                                </button>
-                                <span className="w-6 h-7 flex items-center justify-center text-xs font-bold text-primary bg-white border-x border-primary/10">
-                                  {cartItem.quantity}
-                                </span>
-                                <button
-                                  onClick={(e) => { e.preventDefault(); dispatch({ type: 'INCREASE_QUANTITY', payload: product.id }); }}
-                                  className="w-7 h-7 flex items-center justify-center text-primary hover:bg-primary/10 font-bold text-sm"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            ) : (
-                              <button
-                                onClick={(e) => { e.preventDefault(); dispatch({ type: 'ADD_ITEM', payload: product }); }}
-                                className="px-3 py-1.5 text-[11px] font-bold text-white bg-gray-900 rounded-lg shadow-md shadow-gray-200 hover:bg-gray-800 transition-all"
-                              >
-                                ADD
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      </Link>
-                    );
-                  })}
+                  {sectionProducts.map((group, idx) => (
+                    <ProductCard
+                      key={group.id}
+                      group={group}
+                      index={idx}
+                      useCart={useCart}
+                      navigate={navigate}
+                    />
+                  ))}
                 </div>
               </div>
             );
@@ -298,32 +262,14 @@ const Categories = () => {
           <div>
             <h2 className="text-lg font-bold text-gray-800 mb-4">Search Results</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-              {filteredProducts.map((product) => (
-                <Link
-                  key={product.id}
-                  to={`/products/${product.id}`}
-                  className="group bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-lg transition-all duration-300"
-                >
-                  <div className="bg-gray-50 p-3 flex items-center justify-center h-32">
-                    <img src={product.image} alt={product.name} className="max-h-full object-contain" />
-                  </div>
-                  <div className="p-3 space-y-1">
-                    <h3 className="text-xs font-semibold text-gray-800 line-clamp-2">{product.name}</h3>
-                    <p className="text-[10px] text-gray-400">{product.weight}</p>
-                    <div className="flex justify-between items-center pt-1">
-                      <span className="text-sm font-bold text-gray-900">₹{product.discounted_price || product.price}</span>
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          dispatch({ type: 'ADD_ITEM', payload: product });
-                        }}
-                        className="px-3 py-1.5 text-[11px] font-bold text-white bg-gray-900 rounded-lg shadow-md shadow-gray-200 hover:bg-gray-800 transition-all"
-                      >
-                        ADD
-                      </button>
-                    </div>
-                  </div>
-                </Link>
+              {filteredProducts.map((group, idx) => (
+                <ProductCard
+                  key={group.id}
+                  group={group}
+                  index={idx}
+                  useCart={useCart}
+                  navigate={navigate}
+                />
               ))}
             </div>
           </div>

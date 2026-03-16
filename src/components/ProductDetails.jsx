@@ -14,19 +14,35 @@ const ProductDetails = () => {
   const [error, setError] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [selectedTab, setSelectedTab] = useState('description');
+  const [variants, setVariants] = useState([]);
+  const [selectedWeight, setSelectedWeight] = useState('');
 
   useEffect(() => {
-    const fetchProduct = async () => {
+    const fetchProductAndVariants = async () => {
       try {
         setLoading(true);
-        const { data, error } = await supabase
+        // Fetch current product
+        const { data: currentProduct, error: productError } = await supabase
           .from('products')
           .select(`*, categories (name)`)
           .eq('id', id)
           .single();
 
-        if (error) throw error;
-        setProduct(data);
+        if (productError) throw productError;
+        setProduct(currentProduct);
+        setSelectedWeight(currentProduct.weight);
+
+        // Fetch variants (same name and brand)
+        const { data: allVariants, error: variantsError } = await supabase
+          .from('products')
+          .select('id, name, weight, flavour, price, discounted_price, stock, brand, image')
+          .eq('name', currentProduct.name)
+          .eq('brand', currentProduct.brand);
+
+        if (!variantsError && allVariants) {
+          setVariants(allVariants);
+        }
+
       } catch (err) {
         console.error("Error fetching product:", err);
         setError("Failed to load product details.");
@@ -34,12 +50,12 @@ const ProductDetails = () => {
         setLoading(false);
       }
     };
-    fetchProduct();
+    fetchProductAndVariants();
   }, [id]);
 
   const handleQuantityChange = (delta) => {
     const newQuantity = quantity + delta;
-    if (newQuantity >= 1 && newQuantity <= (product?.stock || 1)) setQuantity(newQuantity);
+    if (newQuantity >= 1 && newQuantity <= (product?.stock || 0)) setQuantity(newQuantity);
   };
 
   const addToCart = () => {
@@ -127,17 +143,76 @@ const ProductDetails = () => {
               )}
             </div>
 
+            {/* Variants Selector */}
+            {variants.length > 1 && (
+              <div className="mb-8 space-y-6 bg-white p-5 rounded-2xl border border-gray-100 shadow-sm">
+                {/* Flavour Selection */}
+                {Array.from(new Set(variants.map(v => v.flavour).filter(Boolean))).length > 1 && (
+                  <div className="space-y-3">
+                    <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
+                       Flavour
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      {Array.from(new Set(variants.map(v => v.flavour).filter(Boolean))).map((flavour) => {
+                        const isSelected = product.flavour === flavour;
+                        const variantWithThisFlavour = variants.find(v => v.flavour === flavour);
+                        return (
+                          <button
+                            key={flavour}
+                            onClick={() => !isSelected && navigate(`/products/${variantWithThisFlavour.id}`)}
+                            className={`px-4 py-2.5 rounded-xl text-xs font-bold border transition-all ${isSelected
+                                ? 'border-primary bg-primary text-white shadow-md shadow-primary/20'
+                                : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300 hover:bg-gray-50'
+                              }`}
+                          >
+                            {flavour}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Weight Selection (for current flavour) */}
+                <div className="space-y-3">
+                  <label className="text-[11px] font-bold text-gray-400 uppercase tracking-widest">
+                    Available Weights
+                  </label>
+                  <div className="flex flex-wrap gap-3">
+                    {variants
+                      .filter(v => v.flavour === product.flavour)
+                      .sort((a, b) => {
+                        const getNum = (s) => parseFloat(s?.replace(/[^0-9.]/g, '') || 0);
+                        return getNum(a.weight) - getNum(b.weight);
+                      })
+                      .map((v) => (
+                        <button
+                          key={v.id}
+                          disabled={v.stock <= 0}
+                          onClick={() => v.id !== product.id && navigate(`/products/${v.id}`)}
+                          className={`flex-1 min-w-[100px] p-3 rounded-xl text-left border transition-all ${v.id === product.id
+                            ? 'border-primary bg-primary/5 ring-1 ring-primary'
+                            : 'border-gray-200 bg-white hover:border-gray-300'
+                            } ${v.stock <= 0 ? 'opacity-40 grayscale cursor-not-allowed' : ''}`}
+                        >
+                          <div className="flex flex-col gap-0.5">
+                            <span className={`text-xs font-bold ${v.id === product.id ? 'text-primary' : 'text-gray-900'}`}>{v.weight || 'Default'}</span>
+                            <span className="text-sm font-black text-gray-900">₹{v.discounted_price || v.price}</span>
+                            {v.stock <= 0 && <span className="text-[9px] text-red-500 font-bold uppercase">Out of Stock</span>}
+                          </div>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* Badges */}
             <div className="flex flex-wrap gap-2 mb-6">
               <span className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg ${product.stock > 0 ? 'bg-green-50 text-green-600' : 'bg-red-50 text-red-600'}`}>
                 <span className={`w-1.5 h-1.5 rounded-full ${product.stock > 0 ? 'bg-green-500' : 'bg-red-500'}`} />
                 {product.stock > 0 ? `In Stock (${product.stock})` : 'Out of Stock'}
               </span>
-              {product.weight && (
-                <span className="inline-flex items-center text-xs font-medium text-gray-500 bg-gray-100 px-3 py-1.5 rounded-lg">
-                  {product.weight}
-                </span>
-              )}
             </div>
 
             {/* Quantity + Cart */}

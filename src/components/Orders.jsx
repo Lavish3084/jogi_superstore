@@ -117,7 +117,13 @@ const Orders = () => {
                         )}
                         <div className="flex-1 min-w-0">
                           <p className="text-xs font-semibold text-gray-700 line-clamp-1">{item.product_name}</p>
-                          <p className="text-[10px] text-gray-400">Qty: {item.quantity}{item.weight ? ` • ${item.weight}` : ''}</p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            <p className="text-[10px] text-gray-400">Qty: {item.quantity}</p>
+                            {(item.weight || item.flavour) && <span className="w-0.5 h-0.5 rounded-full bg-gray-300" />}
+                            <p className="text-[10px] text-gray-400">
+                              {item.weight}{item.weight && item.flavour ? ' • ' : ''}{item.flavour}
+                            </p>
+                          </div>
                         </div>
                         <span className="text-xs font-bold text-gray-700">₹{item.price * item.quantity}</span>
                       </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Upload, X, ImageIcon, ChevronDown } from 'lucide-react';
+import { ArrowLeft, Save, Upload, X, ImageIcon, ChevronDown, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 
 const ProductForm = () => {
@@ -11,19 +11,28 @@ const ProductForm = () => {
     const [loading, setLoading] = useState(false);
     const [categories, setCategories] = useState([]);
     const [uploading, setUploading] = useState(false);
-    const [formData, setFormData] = useState({
+    
+    const [commonFields, setCommonFields] = useState({
         name: '',
-        description: '',
-        price: '',
-        discounted_price: '',
-        category_id: '',
-        stock: '',
-        weight: '',
         brand: '',
+        category_id: '',
+        description: '',
         key_benefits: '',
         usage_instructions: '',
         image: ''
     });
+
+    const variantTemplate = {
+        id: null, // null for new variants
+        weight: '',
+        flavour: '',
+        price: '',
+        discounted_price: '',
+        stock: ''
+    };
+
+    const [variants, setVariants] = useState([{ ...variantTemplate }]);
+    const [initialVariantIds, setInitialVariantIds] = useState([]);
 
     useEffect(() => {
         fetchCategories();
@@ -44,36 +53,73 @@ const ProductForm = () => {
 
     const fetchProduct = async () => {
         try {
-            const { data, error } = await supabase
+            // First fetch the specific variant from URL
+            const { data: initialProduct, error: initialError } = await supabase
                 .from('products')
                 .select('*')
                 .eq('id', id)
                 .single();
 
-            if (error) throw error;
-            if (data) {
-                setFormData({
-                    name: data.name,
-                    description: data.description || '',
-                    price: data.price,
-                    discounted_price: data.discounted_price || '',
-                    category_id: data.category_id || '',
-                    stock: data.stock || 0,
-                    weight: data.weight || '',
-                    brand: data.brand || '',
-                    key_benefits: data.key_benefits || '',
-                    usage_instructions: data.usage_instructions || '',
-                    image: data.image || ''
+            if (initialError) throw initialError;
+            
+            if (initialProduct) {
+                // Now fetch all variants in this group (brand + name)
+                const { data: allVariants, error: variantsError } = await supabase
+                    .from('products')
+                    .select('*')
+                    .eq('name', initialProduct.name)
+                    .eq('brand', initialProduct.brand);
+
+                if (variantsError) throw variantsError;
+
+                setCommonFields({
+                    name: initialProduct.name,
+                    brand: initialProduct.brand || '',
+                    category_id: initialProduct.category_id || '',
+                    description: initialProduct.description || '',
+                    key_benefits: initialProduct.key_benefits || '',
+                    usage_instructions: initialProduct.usage_instructions || '',
+                    image: initialProduct.image || ''
                 });
+
+                const variantList = allVariants.map(v => ({
+                    id: v.id,
+                    weight: v.weight || '',
+                    flavour: v.flavour || '',
+                    price: v.price || '',
+                    discounted_price: v.discounted_price || '',
+                    stock: v.stock || 0
+                }));
+                
+                setVariants(variantList);
+                setInitialVariantIds(variantList.map(v => v.id));
             }
         } catch (error) {
-            console.error('Error fetching product:', error);
+            console.error('Error fetching product group:', error);
         }
     };
 
-    const handleChange = (e) => {
+    const handleCommonChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setCommonFields(prev => ({ ...prev, [name]: value }));
+    };
+
+    const handleVariantChange = (index, field, value) => {
+        setVariants(prev => {
+            const updated = [...prev];
+            updated[index] = { ...updated[index], [field]: value };
+            return updated;
+        });
+    };
+
+    const handleAddVariant = () => {
+        setVariants(prev => [...prev, { ...variantTemplate }]);
+    };
+
+    const handleRemoveVariant = (index) => {
+        if (variants.length > 1) {
+            setVariants(prev => prev.filter((_, i) => i !== index));
+        }
     };
 
     const handleImageUpload = async (e) => {
@@ -98,7 +144,7 @@ const ProductForm = () => {
                 .from('products')
                 .getPublicUrl(filePath);
 
-            setFormData(prev => ({ ...prev, image: data.publicUrl }));
+            setCommonFields(prev => ({ ...prev, image: data.publicUrl }));
         } catch (error) {
             alert('Error uploading image: ' + error.message);
             console.error(error);
@@ -112,32 +158,52 @@ const ProductForm = () => {
         setLoading(true);
 
         try {
-            const productData = {
-                ...formData,
-                price: parseFloat(formData.price),
-                discounted_price: formData.discounted_price ? parseFloat(formData.discounted_price) : null,
-                stock: parseInt(formData.stock),
-            };
+            // Prepare data for each variant
+            const batchData = variants.map(v => ({
+                id: v.id, // Include ID if it exists (for update)
+                ...commonFields,
+                weight: v.weight,
+                flavour: v.flavour,
+                price: parseFloat(v.price),
+                discounted_price: v.discounted_price ? parseFloat(v.discounted_price) : null,
+                stock: parseInt(v.stock),
+            }));
 
-            let error;
+            // In Edit Mode, we need to handle updates and potential deletions
             if (isEditMode) {
-                const { error: updateError } = await supabase
+                // 1. Fetch current variant IDs in DB for this group to handle deletions
+                // Actually, a simpler approach for now: 
+                // Just upsert everything. The 'id' field handles conflict/update.
+                const { error: upsertError } = await supabase
                     .from('products')
-                    .update(productData)
-                    .eq('id', id);
-                error = updateError;
+                    .upsert(batchData, { onConflict: 'id' });
+                
+                if (upsertError) throw upsertError;
+
+                // 2. Handle deletions of variants removed from the list
+                const currentIds = batchData.map(v => v.id).filter(Boolean);
+                const idsToDelete = initialVariantIds.filter(id => !currentIds.includes(id));
+
+                if (idsToDelete.length > 0) {
+                    const { error: deleteError } = await supabase
+                        .from('products')
+                        .delete()
+                        .in('id', idsToDelete);
+                    if (deleteError) throw deleteError;
+                }
             } else {
+                // In Create Mode, we just insert all (remove the null ids)
                 const { error: insertError } = await supabase
                     .from('products')
-                    .insert([productData]);
-                error = insertError;
+                    .insert(batchData.map(({ id, ...rest }) => rest));
+                
+                if (insertError) throw insertError;
             }
 
-            if (error) throw error;
             navigate('/admin/products');
         } catch (error) {
-            console.error('Error saving product:', error);
-            alert('Failed to save product: ' + error.message);
+            console.error('Error saving product group:', error);
+            alert('Failed to save product group: ' + error.message);
         } finally {
             setLoading(false);
         }
@@ -175,10 +241,10 @@ const ProductForm = () => {
                             disabled={uploading}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
                         />
-                        {formData.image ? (
+                        {commonFields.image ? (
                             <div className="relative w-full max-w-xs mx-auto">
                                 <img
-                                    src={formData.image}
+                                    src={commonFields.image}
                                     alt="Preview"
                                     className="w-full h-48 object-contain rounded-xl"
                                 />
@@ -186,7 +252,7 @@ const ProductForm = () => {
                                     type="button"
                                     onClick={(e) => {
                                         e.preventDefault();
-                                        setFormData(prev => ({ ...prev, image: '' }));
+                                        setCommonFields(prev => ({ ...prev, image: '' }));
                                     }}
                                     className="absolute top-2 right-2 w-7 h-7 bg-red-500 text-white rounded-lg flex items-center justify-center hover:bg-red-600 z-10 shadow-md"
                                 >
@@ -218,12 +284,12 @@ const ProductForm = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="text-xs font-medium text-gray-600">Product Name *</label>
-                            <input required name="name" value={formData.name} onChange={handleChange} className={inputClass} placeholder="e.g. Whey Protein" />
+                            <input required name="name" value={commonFields.name} onChange={handleCommonChange} className={inputClass} placeholder="e.g. Whey Protein" />
                         </div>
                         <div className="space-y-1.5">
                             <label className="text-xs font-medium text-gray-600">Category *</label>
                             <div className="relative">
-                                <select required name="category_id" value={formData.category_id} onChange={handleChange} className={`${inputClass} appearance-none pr-10`}>
+                                <select required name="category_id" value={commonFields.category_id} onChange={handleCommonChange} className={`${inputClass} appearance-none pr-10`}>
                                     <option value="">Select Category</option>
                                     {categories.map(cat => (
                                         <option key={cat.id} value={cat.id}>{cat.name}</option>
@@ -232,34 +298,94 @@ const ProductForm = () => {
                                 <ChevronDown size={14} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" />
                             </div>
                         </div>
-                        <div className="space-y-1.5">
+                        <div className="space-y-1.5 md:col-span-2">
                             <label className="text-xs font-medium text-gray-600">Brand</label>
-                            <input name="brand" value={formData.brand} onChange={handleChange} className={inputClass} placeholder="e.g. MuscleBlaze" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-600">Weight / Size</label>
-                            <input name="weight" value={formData.weight} onChange={handleChange} className={inputClass} placeholder="e.g. 1kg, 500g" />
+                            <input name="brand" value={commonFields.brand} onChange={handleCommonChange} className={inputClass} placeholder="e.g. MuscleBlaze" />
                         </div>
                     </div>
                 </div>
 
-                {/* Pricing Card */}
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-4">
-                    <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Pricing & Stock</h3>
+                {/* Variants Card */}
+                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5 space-y-6">
+                    <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Variants (Weights, Flavours, Pricing)</h3>
+                        <button
+                            type="button"
+                            onClick={handleAddVariant}
+                            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/10 text-primary rounded-xl text-[11px] font-bold hover:bg-primary/20 transition-all border border-primary/5"
+                        >
+                            <Plus size={14} />
+                            Add Variant
+                        </button>
+                    </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-600">Price (₹) *</label>
-                            <input required type="number" step="0.01" name="price" value={formData.price} onChange={handleChange} className={inputClass} placeholder="0.00" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-600">Discounted Price (₹)</label>
-                            <input type="number" step="0.01" name="discounted_price" value={formData.discounted_price} onChange={handleChange} className={inputClass} placeholder="Optional" />
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-medium text-gray-600">Stock *</label>
-                            <input required type="number" name="stock" value={formData.stock} onChange={handleChange} className={inputClass} placeholder="0" />
-                        </div>
+                    <div className="space-y-4">
+                        {variants.map((variant, index) => (
+                            <div key={index} className="p-4 bg-gray-50/50 rounded-2xl border border-gray-100 relative group/variant">
+                                {variants.length > 1 && (
+                                    <button
+                                        type="button"
+                                        onClick={() => handleRemoveVariant(index)}
+                                        className="absolute -top-2 -right-2 w-7 h-7 bg-red-50 text-red-500 border border-red-100 rounded-lg flex items-center justify-center hover:bg-red-500 hover:text-white transition-all opacity-0 group-hover/variant:opacity-100 shadow-sm"
+                                    >
+                                        <X size={14} />
+                                    </button>
+                                )}
+                                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Flavour</label>
+                                        <input
+                                            value={variant.flavour}
+                                            onChange={(e) => handleVariantChange(index, 'flavour', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="Chocolate"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Weight *</label>
+                                        <input
+                                            required
+                                            value={variant.weight}
+                                            onChange={(e) => handleVariantChange(index, 'weight', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="1kg"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Price (₹) *</label>
+                                        <input
+                                            required
+                                            type="number"
+                                            value={variant.price}
+                                            onChange={(e) => handleVariantChange(index, 'price', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="0.00"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Disc. Price</label>
+                                        <input
+                                            type="number"
+                                            value={variant.discounted_price}
+                                            onChange={(e) => handleVariantChange(index, 'discounted_price', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="Optional"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Stock *</label>
+                                        <input
+                                            required
+                                            type="number"
+                                            value={variant.stock}
+                                            onChange={(e) => handleVariantChange(index, 'stock', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="0"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
                     </div>
                 </div>
 
@@ -269,15 +395,15 @@ const ProductForm = () => {
 
                     <div className="space-y-1.5">
                         <label className="text-xs font-medium text-gray-600">Description</label>
-                        <textarea name="description" rows={3} value={formData.description} onChange={handleChange} className={`${inputClass} resize-none`} placeholder="Describe this product..." />
+                        <textarea name="description" rows={3} value={commonFields.description} onChange={handleCommonChange} className={`${inputClass} resize-none`} placeholder="Describe this product..." />
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-xs font-medium text-gray-600">Key Benefits</label>
-                        <textarea name="key_benefits" rows={3} value={formData.key_benefits} onChange={handleChange} className={`${inputClass} resize-none`} placeholder="List key benefits..." />
+                        <textarea name="key_benefits" rows={3} value={commonFields.key_benefits} onChange={handleCommonChange} className={`${inputClass} resize-none`} placeholder="List key benefits..." />
                     </div>
                     <div className="space-y-1.5">
                         <label className="text-xs font-medium text-gray-600">Usage Instructions</label>
-                        <textarea name="usage_instructions" rows={2} value={formData.usage_instructions} onChange={handleChange} className={`${inputClass} resize-none`} placeholder="How to use..." />
+                        <textarea name="usage_instructions" rows={2} value={commonFields.usage_instructions} onChange={handleCommonChange} className={`${inputClass} resize-none`} placeholder="How to use..." />
                     </div>
                 </div>
 
