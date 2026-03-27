@@ -26,6 +26,7 @@ const ProductForm = () => {
         id: null, // null for new variants
         weight: '',
         flavour: '',
+        servings: '',
         price: '',
         discounted_price: '',
         stock: ''
@@ -86,6 +87,7 @@ const ProductForm = () => {
                     id: v.id,
                     weight: v.weight || '',
                     flavour: v.flavour || '',
+                    servings: v.servings || '',
                     price: v.price || '',
                     discounted_price: v.discounted_price || '',
                     stock: v.stock || 0
@@ -164,6 +166,7 @@ const ProductForm = () => {
                 ...commonFields,
                 weight: v.weight,
                 flavour: v.flavour,
+                servings: v.servings ? parseInt(v.servings) : null,
                 price: parseFloat(v.price),
                 discounted_price: v.discounted_price ? parseFloat(v.discounted_price) : null,
                 stock: parseInt(v.stock),
@@ -334,7 +337,7 @@ const ProductForm = () => {
                                         <X size={14} />
                                     </button>
                                 )}
-                                <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                                <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
                                     <div className="space-y-1">
                                         <label className="text-[10px] font-bold text-gray-400 uppercase">Flavour</label>
                                         <input
@@ -352,6 +355,16 @@ const ProductForm = () => {
                                             onChange={(e) => handleVariantChange(index, 'weight', e.target.value)}
                                             className={inputClass}
                                             placeholder="1kg"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <label className="text-[10px] font-bold text-gray-400 uppercase">Servings</label>
+                                        <input
+                                            type="number"
+                                            value={variant.servings}
+                                            onChange={(e) => handleVariantChange(index, 'servings', e.target.value)}
+                                            className={inputClass}
+                                            placeholder="e.g. 30"
                                         />
                                     </div>
                                     <div className="space-y-1">

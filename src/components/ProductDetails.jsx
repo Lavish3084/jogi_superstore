@@ -35,7 +35,7 @@ const ProductDetails = () => {
         // Fetch variants (same name and brand)
         const { data: allVariants, error: variantsError } = await supabase
           .from('products')
-          .select('id, name, weight, flavour, price, discounted_price, stock, brand, image')
+          .select('id, name, weight, flavour, servings, price, discounted_price, stock, brand, image')
           .eq('name', currentProduct.name)
           .eq('brand', currentProduct.brand);
 
@@ -130,16 +130,23 @@ const ProductDetails = () => {
 
             <h1 className="text-2xl md:text-3xl font-bold text-gray-900 leading-tight mb-4">{product.name}</h1>
 
-            {/* Price */}
-            <div className="flex items-end gap-3 mb-5">
-              <span className="text-3xl font-bold text-gray-900">₹{displayPrice}</span>
-              {hasDiscount && (
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="text-base text-gray-400 line-through">₹{product.price}</span>
-                  <span className="text-[11px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-md">
-                    {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
-                  </span>
-                </div>
+            {/* Price & Servings */}
+            <div className="flex flex-col gap-1 mb-5">
+              <div className="flex items-end gap-3">
+                <span className="text-3xl font-bold text-gray-900">₹{displayPrice}</span>
+                {hasDiscount && (
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-base text-gray-400 line-through">₹{product.price}</span>
+                    <span className="text-[11px] font-bold text-green-600 bg-green-50 px-2 py-0.5 rounded-md">
+                      {Math.round(((product.price - product.discounted_price) / product.price) * 100)}% OFF
+                    </span>
+                  </div>
+                )}
+              </div>
+              {product.servings && (
+                <span className="text-xs font-semibold text-gray-500 bg-gray-100 w-fit px-2 py-0.5 rounded-md">
+                   {product.servings} Servings
+                </span>
               )}
             </div>
 
