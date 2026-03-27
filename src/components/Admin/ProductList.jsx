@@ -157,6 +157,12 @@ const ProductList = () => {
                                     }).map(v => (
                                         <div key={v.id} className="flex items-center gap-1.5 bg-gray-50 border border-gray-100 px-2 py-1 rounded-lg">
                                             <span className="text-[10px] font-bold text-gray-700">{v.weight || 'Default'}</span>
+                                            {v.servings && (
+                                                <>
+                                                    <span className="w-1 h-1 rounded-full bg-gray-300" />
+                                                    <span className="text-[9px] font-bold text-primary/70">{v.servings} S.</span>
+                                                </>
+                                            )}
                                             <span className="w-1 h-1 rounded-full bg-gray-300" />
                                             <span className="text-[10px] font-bold text-gray-500">₹{v.discounted_price || v.price}</span>
                                         </div>

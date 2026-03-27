@@ -61,8 +61,12 @@ const ProductCard = ({ group, index, useCart, navigate }) => {
           <div className="p-3 space-y-1.5 flex-grow">
             <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
                {selectedVariant.brand && <span className="text-primary/60">{selectedVariant.brand}</span>}
-               <div className="flex items-center gap-2">
-                 {selectedVariant.servings && <span className="text-gray-400 bg-gray-50 px-1 rounded">{selectedVariant.servings} Servings</span>}
+               <div className="flex items-center gap-1.5">
+                 {selectedVariant.servings && (
+                   <span className="text-primary bg-primary/5 px-1.5 py-0.5 rounded border border-primary/10">
+                     {selectedVariant.servings} Servings
+                   </span>
+                 )}
                  {selectedVariant.flavour && <span className="text-gray-400">{selectedVariant.flavour}</span>}
                </div>
             </div>
