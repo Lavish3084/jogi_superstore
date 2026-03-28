@@ -174,20 +174,28 @@ const ProductForm = () => {
 
             // In Edit Mode, we need to handle updates and potential deletions
             if (isEditMode) {
-                // Strip out null IDs so Supabase can generate new ones for new variants in the group
-                const dataToUpsert = batchData.map(v => {
-                    const { id, ...rest } = v;
-                    return id ? v : rest;
-                });
+                // 1. Separate existing variants (for upsert) and new variants (for insert)
+                const toUpsert = batchData.filter(v => v.id);
+                const toInsert = batchData.filter(v => !v.id).map(({ id, ...rest }) => rest);
 
-                const { error: upsertError } = await supabase
-                    .from('products')
-                    .upsert(dataToUpsert, { onConflict: 'id' });
-                
-                if (upsertError) throw upsertError;
+                // 2. Perform upsert for existing variants
+                if (toUpsert.length > 0) {
+                    const { error: upsertError } = await supabase
+                        .from('products')
+                        .upsert(toUpsert, { onConflict: 'id' });
+                    if (upsertError) throw upsertError;
+                }
 
-                // 2. Handle deletions of variants removed from the list
-                const currentIds = batchData.map(v => v.id).filter(Boolean);
+                // 3. Perform insert for new variants
+                if (toInsert.length > 0) {
+                    const { error: insertError } = await supabase
+                        .from('products')
+                        .insert(toInsert);
+                    if (insertError) throw insertError;
+                }
+
+                // 4. Handle deletions of variants removed from the list
+                const currentIds = toUpsert.map(v => v.id);
                 const idsToDelete = initialVariantIds.filter(id => !currentIds.includes(id));
 
                 if (idsToDelete.length > 0) {
@@ -199,9 +207,10 @@ const ProductForm = () => {
                 }
             } else {
                 // In Create Mode, we just insert all (remove the null ids)
+                const toInsert = batchData.map(({ id, ...rest }) => rest);
                 const { error: insertError } = await supabase
                     .from('products')
-                    .insert(batchData.map(({ id, ...rest }) => rest));
+                    .insert(toInsert);
                 
                 if (insertError) throw insertError;
             }
